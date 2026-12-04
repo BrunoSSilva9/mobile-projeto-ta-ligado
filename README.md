@@ -59,6 +59,26 @@ npm run dev:painel   # http://localhost:5173
 
 **Dados de demonstração (opcional):** `npm run db:seed:demo -w apps/api` cria 3 contas de cidadão de exemplo (`demo1@taligado.local`, `demo2@taligado.local` e `demo3@taligado.local`, senha `demo-12345`) e 5 denúncias em estados variados (recebida, em atendimento, oscilação, resolvida e improcedente), para a Início, o Mapa e o painel não ficarem vazios. Pode rodar várias vezes (só recria as denúncias dessas contas) e **nunca roda em produção**.
 
+## Checklist para a apresentação (tudo no notebook + um celular)
+
+Cenário: o notebook roda API, banco e painel; o celular (Expo Go) aparece espelhado na TV. Nada fica público: **não há túnel nem hospedagem**.
+
+**Antes (ensaie na rede do local):**
+1. **Rede:** notebook e celular na **mesma rede**. Em Wi-Fi que isola aparelhos (como o da universidade), use o **hotspot do celular** e conecte o notebook nele.
+2. **IP do notebook:** rode `ipconfig` e anote o IPv4 do adaptador Wi-Fi. **Ele muda a cada rede.** Em `apps/mobile/.env` ponha `EXPO_PUBLIC_API_URL=http://<IP>:3000`.
+3. **Firewall:** se o app disser "Sem conexão", libere a porta 3000 no Firewall do Windows (numa rede **Pública** ele costuma bloquear). Teste `http://<IP>:3000/health` no navegador do celular: deve mostrar `"db":"up"`.
+4. **Dados:** `npm run db:seed:demo -w apps/api` deixa a Início, o Mapa e o painel com conteúdo.
+5. **Conta Expo:** o Expo CLI do notebook e o Expo Go do celular precisam estar logados na **mesma conta** (veja "Conta Expo" acima).
+
+**Na hora:**
+1. Abra o **Docker Desktop** e espere ficar "running". Sem ele o banco cai e o login dá erro 500.
+2. Na raiz: `npm run db:up` e `npm run dev` (API em `:3000` e painel em `:5173`).
+3. Em **outro terminal**, em `apps/mobile`: `npx expo start -c` (o `-c` é necessário sempre que o `EXPO_PUBLIC_API_URL` mudar) e escaneie o QR code no Expo Go.
+4. **Painel:** abra `http://localhost:5173` no notebook, entre como operador e clique em **Ativar som**.
+5. Celular: ligue o **modo não perturbe** antes de espelhar na TV, e siga o [roteiro de demonstração](#roteiro-de-demonstração).
+
+**Plano B:** se o celular não alcançar o notebook, confira nesta ordem: mesma rede (ou hotspot), IP atualizado no `.env` e Expo reiniciado com `-c`, firewall e Docker no ar.
+
 ## Roteiro de demonstração
 
 Teste ponta a ponta, com os três lados ao mesmo tempo (API, painel no navegador e app no celular):
