@@ -8,6 +8,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Fase 2 (branch `feature/fase-2`, plano em `docs/18-plano-fase-2.md`)
 
+- **Documentação – checklist da apresentação:** seção nova no README para o cenário escolhido (tudo no notebook e um celular com o Expo Go, espelhado na TV): rede ou *hotspot*, IP no `EXPO_PUBLIC_API_URL`, firewall, dados de demonstração, ordem para subir tudo e plano B. Sem túnel, sem hospedagem e sem mudança de código.
+- **Correção (F2-3) – envio de denúncia com foto mostrava sempre "Sem conexão" no celular:**
+  - **Causa:** o Expo SDK 58 troca o `fetch` global pelo `expo/fetch`, que recusa o arquivo no formato `{ uri, name, type }` do React Native (erro "Unsupported FormDataPart implementation"). O app tratava todo erro do `fetch` como falta de rede. A requisição nem saía do celular. A API e a rede estavam corretas (conferido enviando 1 e 3 fotos JPEG reais pelo IP da rede local).
+  - **App:** cada foto vai como `new File(uri)` do `expo-file-system` (agora dependência direta, `~58.0.16`, registrada no `docs/08`). O cliente HTTP passa a separar o erro de montagem do corpo (`ENVIO_INVALIDO`: "Não foi possível preparar o envio…") da falta de rede (`SEM_CONEXAO`).
+  - **Compatibilidade:** API e contratos não mudaram. **Um teste existente foi ajustado:** o do formulário com fotos esperava `{ uri, name, type }` e agora espera um `File` (e garante que o formato antigo não volta).
+  - **Ainda manual:** enviar uma denúncia com 1 e com 3 fotos no celular (Expo Go), porque o `expo/fetch` real só roda no aparelho.
 - **F2-8 – Acessibilidade e fechamento (B-039, RNF-024):**
   - **App:** o cabeçalho do Perfil tinha altura fixa e podia cortar o título com a fonte a 200%; agora usa `minHeight`. O restante (miniaturas "Foto N de M", "Remover foto N", `checkbox` do consentimento) já estava correto.
   - **Painel:** as abas Lista, Mapa e Por bairro respondem a setas, Home e End e só a aba atual entra na ordem do Tab (padrão ARIA). Teste novo.

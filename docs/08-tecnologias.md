@@ -22,6 +22,7 @@ A stack preferida (React Native + Expo + TypeScript no app; Node.js + PostgreSQL
 | `expo-location` | Compatível com o SDK | GPS e geocodificação reversa | Módulo oficial, permissões simples | `react-native-geolocation` |
 | `expo-image-picker` | `~58.0.10` | Tirar foto e escolher da galeria (RF-009) | Módulo oficial, funciona no Expo Go; o seletor do sistema não pede acesso a todas as fotos | `react-native-image-picker`, `expo-camera` (mais código) |
 | `expo-image-manipulator` | `~58.0.16` | Converter para JPEG, reduzir (lado maior de 1600 px) e descartar o EXIF antes de enviar (S-49) | Módulo oficial, funciona no Expo Go | Reduzir só no servidor (gastaria dados móveis) |
+| `expo-file-system` | `~58.0.16` | Classe `File`, que o `fetch` do Expo SDK 58 aceita como arquivo do `multipart` no envio das fotos (o formato `{ uri, name, type }` do React Native é recusado por ele) | Já faz parte do Expo (dependência do `expo`); funciona no Expo Go | `EXPO_PUBLIC_USE_RN_FETCH=1` (volta ao `fetch` antigo no app inteiro), `FileSystem.uploadAsync` |
 | `expo-image-picker` | Compatível com o SDK | Fotos da câmera/galeria | Oficial, permissões e redimensionamento | `react-native-image-picker` |
 | `expo-notifications` | Compatível com o SDK | Push e notificações locais | Integra com Expo Push Service | OneSignal, Firebase direto |
 | `socket.io-client` | 4.x | Tempo real | Reconexão automática e salas ([ADR-0002](adr/0002-socketio-para-tempo-real.md)) | WebSocket nativo, SSE |

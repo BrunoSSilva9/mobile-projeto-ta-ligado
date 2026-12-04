@@ -6,7 +6,7 @@ export type DetalheDeErro = { campo?: string; mensagem: string };
  *
  * Códigos do servidor (docs/10-api.md): VALIDACAO_ERRO, NAO_AUTENTICADO, CREDENCIAIS_INVALIDAS,
  * SEM_PERMISSAO, NAO_ENCONTRADO, EMAIL_JA_CADASTRADO, DENUNCIA_EM_ABERTO, TRANSICAO_INVALIDA,
- * MUITAS_REQUISICOES, ERRO_INTERNO. Códigos criados no app: SEM_CONEXAO e TEMPO_ESGOTADO.
+ * MUITAS_REQUISICOES, ERRO_INTERNO. Códigos criados no app: SEM_CONEXAO, TEMPO_ESGOTADO e ENVIO_INVALIDO.
  */
 export class ErroDeApi extends Error {
   constructor(
@@ -30,6 +30,7 @@ export class ErroDeApi extends Error {
 export const MENSAGENS = {
   semConexao: 'Sem conexão. Verifique sua internet e tente de novo.',
   tempoEsgotado: 'A conexão demorou demais. Tente novamente.',
+  envioInvalido: 'Não foi possível preparar o envio. Tente de novo; se continuar, avise o suporte.',
   erroDoServidor: 'Algo deu errado do nosso lado. Tente novamente em instantes.',
   erroGenerico: 'Não foi possível concluir a operação. Tente novamente.',
 } as const;
@@ -48,6 +49,9 @@ export type OpcoesDoHttp = {
   /** Troca o `fetch` (testes). */
   fetchImpl?: typeof fetch;
 };
+
+/** Mensagens do `expo/fetch` quando ele não consegue montar o corpo (nunca é problema de rede). */
+const ERRO_DE_CORPO = /Unsupported (FormDataPart|FormData|BodyInit)/i;
 
 type Metodo = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
@@ -127,6 +131,12 @@ export function criarHttp(opcoes: OpcoesDoHttp) {
     } catch (erro) {
       if (controle.signal.aborted || (erro as { name?: string })?.name === 'AbortError') {
         throw new ErroDeApi('TEMPO_ESGOTADO', MENSAGENS.tempoEsgotado, 0);
+      }
+      // O corpo que o `fetch` não sabe montar (ex.: foto no formato errado) não é falta de rede:
+      // dizer "Sem conexão" esconderia o defeito. O erro de rede de verdade segue como antes.
+      if (erro instanceof Error && ERRO_DE_CORPO.test(erro.message)) {
+        console.warn('Corpo da requisição recusado pelo fetch:', erro.message);
+        throw new ErroDeApi('ENVIO_INVALIDO', MENSAGENS.envioInvalido, 0);
       }
       throw new ErroDeApi('SEM_CONEXAO', MENSAGENS.semConexao, 0);
     } finally {

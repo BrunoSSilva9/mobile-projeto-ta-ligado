@@ -1,3 +1,5 @@
+import { File } from 'expo-file-system';
+
 import { http } from '@/services/api';
 import { ErroDeApi } from '@/services/http';
 import type { FotoDoFormulario } from './fotos';
@@ -89,14 +91,12 @@ export function montarFormularioDaDenuncia(
   for (const [campo, valor] of Object.entries(montarCorpoDaDenuncia(dados, coordenadas))) {
     formulario.append(campo, String(valor));
   }
-  fotos.forEach((foto, indice) => {
-    // No React Native, um arquivo vai como { uri, name, type }.
-    formulario.append('fotos', {
-      uri: foto.uri,
-      name: `foto-${indice + 1}.jpg`,
-      type: 'image/jpeg',
-    } as unknown as Blob);
-  });
+  for (const foto of fotos) {
+    // O `fetch` do Expo SDK 58 (`expo/fetch`, o `fetch` global) NÃO aceita o arquivo antigo do
+    // React Native `{ uri, name, type }` (lança "Unsupported FormDataPart implementation"). O
+    // `File` do `expo-file-system` é aceito: ele lê os bytes e o tipo (image/jpeg, pela extensão).
+    formulario.append('fotos', new File(foto.uri));
+  }
   return formulario;
 }
 

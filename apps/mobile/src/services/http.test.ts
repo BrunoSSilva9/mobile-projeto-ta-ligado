@@ -182,6 +182,32 @@ describe('cliente HTTP: envio com arquivos (multipart, S-58)', () => {
     expect(fetchImpl.mock.calls[0]![1].headers['Content-Type']).toBe('application/json');
   });
 
+  it('corpo que o fetch do Expo não sabe montar vira ENVIO_INVALIDO, não "Sem conexão"', async () => {
+    const aviso = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fetchImpl = jest
+      .fn()
+      .mockRejectedValue(new Error('Unsupported FormDataPart implementation'));
+
+    const erro = (await criar(fetchImpl)
+      .http.post('/denuncias', new FormData())
+      .catch((e: unknown) => e)) as ErroDeApi;
+    aviso.mockRestore();
+
+    expect(erro).toMatchObject({ codigo: 'ENVIO_INVALIDO', status: 0 });
+    expect(erro.message).toMatch(/preparar o envio/);
+    expect(erro.message).not.toMatch(/Sem conexão/);
+  });
+
+  it('falha de rede de verdade (com FormData) continua "Sem conexão"', async () => {
+    const fetchImpl = jest.fn().mockRejectedValue(new TypeError('Network request failed'));
+
+    const erro = (await criar(fetchImpl)
+      .http.post('/denuncias', new FormData())
+      .catch((e: unknown) => e)) as ErroDeApi;
+
+    expect(erro).toMatchObject({ codigo: 'SEM_CONEXAO', status: 0 });
+  });
+
   describe('tempo limite maior para arquivos', () => {
     beforeEach(() => jest.useFakeTimers());
     afterEach(() => jest.useRealTimers());

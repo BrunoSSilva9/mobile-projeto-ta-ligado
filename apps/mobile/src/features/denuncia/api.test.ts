@@ -1,3 +1,5 @@
+import { File } from 'expo-file-system';
+
 import { ErroDeApi } from '@/services/http';
 import {
   bairroMaisProximo,
@@ -7,6 +9,15 @@ import {
   montarFormularioDaDenuncia,
   nomeDoBairro,
 } from './api';
+
+jest.mock('expo-file-system', () => ({
+  File: class {
+    uri: string;
+    constructor(uri: string) {
+      this.uri = uri;
+    }
+  },
+}));
 
 const mockGet = jest.fn();
 const mockPost = jest.fn();
@@ -109,8 +120,8 @@ describe('envio com fotos (multipart, S-58, S-49)', () => {
     { id: 'b', uri: 'file:///2.jpg' },
   ];
 
-  it('o formulário leva os mesmos campos do JSON, como texto, e as fotos no campo "fotos" como JPEG', () => {
-    // No React Native o arquivo é um objeto { uri, name, type }; o `append` é observado direto.
+  it('o formulário leva os mesmos campos do JSON, como texto, e as fotos no campo "fotos" como File', () => {
+    // O `append` é observado direto (o `FormData` do Jest é o do Node).
     const anexos: [string, unknown][] = [];
     const espiao = jest
       .spyOn(FormData.prototype, 'append')
@@ -138,10 +149,16 @@ describe('envio com fotos (multipart, S-58, S-49)', () => {
       latitude: '-5.37',
       longitude: '-49.12',
     });
-    expect(anexos.filter(([k]) => k === 'fotos').map(([, v]) => v)).toEqual([
-      { uri: 'file:///1.jpg', name: 'foto-1.jpg', type: 'image/jpeg' },
-      { uri: 'file:///2.jpg', name: 'foto-2.jpg', type: 'image/jpeg' },
+    // Cada foto é um `File` do expo-file-system (o `fetch` do Expo SDK 58 recusa { uri, name, type }).
+    const arquivos = anexos.filter(([k]) => k === 'fotos').map(([, v]) => v as File);
+    expect(arquivos).toHaveLength(2);
+    expect(arquivos.every((a) => a instanceof File)).toBe(true);
+    expect(arquivos.map((a) => (a as unknown as { uri: string }).uri)).toEqual([
+      'file:///1.jpg',
+      'file:///2.jpg',
     ]);
+    // O formato antigo, que só funcionava no `fetch` do React Native, não pode voltar.
+    expect(arquivos.every((a) => !('type' in a) && !('name' in a))).toBe(true);
   });
 
   it('com fotos, criarDenuncia envia um FormData', async () => {
