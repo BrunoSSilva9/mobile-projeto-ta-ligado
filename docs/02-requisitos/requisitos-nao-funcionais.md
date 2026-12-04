@@ -11,7 +11,7 @@ Organizados pelas características da **ISO/IEC 25010**. As métricas valem para
 | RNF-005 | Usabilidade | Mensagens claras | Todas as mensagens ao usuário em pt-BR, sem códigos técnicos, indicando o que fazer. |
 | RNF-006 | Usabilidade | Estados de tela | Toda tela que busca dados trata carregando, vazio e erro (com "Tentar novamente"). |
 | RNF-007 | Confiabilidade | Leitura offline | Sem internet, o app mostra a última Home, lista de ocorrências e "Minhas denúncias" em cache, com aviso "Sem conexão" e data da última atualização. |
-| RNF-008 | Confiabilidade | Rascunho de denúncia | O formulário é salvo localmente ao digitar; ao falhar o envio por falta de rede, nada é perdido e o usuário pode reenviar. Não há fila automática de envio no MVP (ver [ADR-0005](../adr/0005-estrategia-offline-simples.md)). |
+| RNF-008 | Confiabilidade | Rascunho de denúncia | O formulário é salvo localmente ao digitar; ao falhar o envio por falta de rede, nada é perdido e o usuário pode reenviar. O **tipo** não é guardado: cada denúncia começa sem tipo escolhido (S-61). Não há fila automática de envio no MVP (ver [ADR-0005](../adr/0005-estrategia-offline-simples.md)). |
 | RNF-009 | Confiabilidade | Reconexão em tempo real | Após queda de conexão, o cliente WebSocket reconecta automaticamente em ≤ 30 s e refaz as consultas para recuperar eventos perdidos. |
 | RNF-010 | Confiabilidade | Consistência | Mudança de status e registro de histórico ocorrem na **mesma transação**; nunca há status alterado sem histórico. |
 | RNF-011 | Segurança | Senhas | Armazenadas com hash `bcrypt` (custo ≥ 10); nunca em log ou resposta. |

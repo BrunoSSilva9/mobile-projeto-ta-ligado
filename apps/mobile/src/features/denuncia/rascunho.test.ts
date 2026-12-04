@@ -16,12 +16,23 @@ describe('rascunho da denúncia (RNF-008)', () => {
       descricao: 'oi',
     });
 
+    // O tipo não volta (cada denúncia começa sem opção no passo 1).
     expect(await lerRascunho('u1')).toEqual({
-      tipo: 'OSCILACAO',
       bairroId: 2,
       logradouro: 'Rua A',
       descricao: 'oi',
     });
+  });
+
+  it('nunca guarda o tipo, e ignora o tipo de rascunhos antigos', async () => {
+    await salvarRascunho('u1', { tipo: 'SEM_ENERGIA' });
+    expect(await AsyncStorage.getItem(chaveDoRascunho('u1'))).toBeNull(); // só o tipo: nada a guardar
+
+    await AsyncStorage.setItem(
+      chaveDoRascunho('u1'),
+      JSON.stringify({ tipo: 'SEM_ENERGIA', logradouro: 'Rua Antiga' }),
+    );
+    expect(await lerRascunho('u1')).toEqual({ logradouro: 'Rua Antiga' });
   });
 
   it('cada usuário tem o seu rascunho', async () => {

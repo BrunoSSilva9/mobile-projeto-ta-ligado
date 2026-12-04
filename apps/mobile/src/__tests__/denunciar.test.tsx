@@ -378,6 +378,7 @@ describe('Passo 2 · "Onde está faltando energia?" (GPS, RN-012, RN-025)', () =
       JSON.stringify({ tipo: 'SEM_ENERGIA', bairroId: 1, logradouro: 'Rua do Rascunho' }),
     );
     await renderizarTela(<DenunciarScreen />);
+    await fireEvent.press(cartaoSemEnergia()); // o tipo não vem do rascunho
     await tocar('Continuar');
     await screen.findByText('Achamos pela localização do celular');
     await waitFor(() => expect(mockFetch).toHaveBeenCalled());
@@ -1117,11 +1118,9 @@ describe('Envio (RF-007, RF-012)', () => {
     expect(screen.getByRole('header', { name: TITULO_3 })).toBeTruthy();
     expect(screen.getByText('Rua A, 1')).toBeTruthy();
     expect(mockReplace).not.toHaveBeenCalled();
-    expect(JSON.parse((await AsyncStorage.getItem(chaveDoRascunho('u1')))!)).toMatchObject({
-      tipo: 'SEM_ENERGIA',
-      bairroId: 1,
-      logradouro: 'Rua A, 1',
-    });
+    const salvo = JSON.parse((await AsyncStorage.getItem(chaveDoRascunho('u1')))!);
+    expect(salvo).toMatchObject({ bairroId: 1, logradouro: 'Rua A, 1' });
+    expect(salvo).not.toHaveProperty('tipo'); // o tipo nunca vai para o rascunho
   });
 
   it('depois do erro de rede, tentar de novo funciona sem redigitar', async () => {
@@ -1147,7 +1146,7 @@ describe('Envio (RF-007, RF-012)', () => {
 });
 
 describe('Rascunho (RNF-008)', () => {
-  it('restaura o rascunho salvo: abre no passo 1 com tudo preenchido', async () => {
+  it('restaura o rascunho salvo: abre no passo 1 SEM tipo escolhido e com o resto preenchido', async () => {
     simularGps('negada');
     await AsyncStorage.setItem(
       chaveDoRascunho('u1'),
@@ -1162,10 +1161,12 @@ describe('Rascunho (RNF-008)', () => {
     await renderizarTela(<DenunciarScreen />);
 
     expect(screen.getByRole('header', { name: TITULO_1 })).toBeTruthy();
-    await waitFor(() =>
-      expect(cartaoOscilando().props.accessibilityState).toMatchObject({ checked: true }),
-    );
+    // Mesmo com um tipo num rascunho antigo, nenhuma opção vem marcada.
+    await screen.findByRole('button', { name: 'Escolha uma opção para continuar' });
+    expect(cartaoOscilando().props.accessibilityState).toMatchObject({ checked: false });
+    expect(cartaoSemEnergia().props.accessibilityState).toMatchObject({ checked: false });
 
+    await fireEvent.press(cartaoOscilando());
     await tocar('Continuar');
     expect(await screen.findByText('Rua do Rascunho')).toBeTruthy();
     expect(await screen.findByText('Nova Marabá (Folha 28), Marabá')).toBeTruthy();
@@ -1188,10 +1189,11 @@ describe('Rascunho (RNF-008)', () => {
       expect(JSON.parse((await AsyncStorage.getItem(chaveDoRascunho('u1'))) ?? '{}')).toMatchObject(
         {
           logradouro: 'Rua Salva',
-          tipo: 'OSCILACAO',
         },
       ),
     );
+    const salvo = JSON.parse((await AsyncStorage.getItem(chaveDoRascunho('u1'))) ?? '{}');
+    expect(salvo).not.toHaveProperty('tipo');
   });
 
   it('abrir a tela sem rascunho não grava nada', async () => {
@@ -1200,7 +1202,7 @@ describe('Rascunho (RNF-008)', () => {
     await irParaPasso2();
     await screen.findByText(/A localização do celular está desativada/);
 
-    // Só o tipo escolhido foi gravado; nenhum campo de texto aparece vazio no rascunho.
+    // O tipo não vai para o rascunho e nenhum campo de texto aparece vazio nele.
     const salvo = JSON.parse((await AsyncStorage.getItem(chaveDoRascunho('u1'))) ?? '{}');
     expect(salvo).not.toHaveProperty('logradouro');
   });

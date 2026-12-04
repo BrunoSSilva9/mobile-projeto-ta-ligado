@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { FAIXAS_DE_PESSOAS, TIPOS_DE_DENUNCIA, type DadosDaDenuncia } from './schemas';
+import { FAIXAS_DE_PESSOAS, type DadosDaDenuncia } from './schemas';
 
 /**
  * Rascunho do formulário de denúncia (RNF-008, ADR-0005): o que o usuário já digitou fica salvo no
@@ -9,13 +9,14 @@ import { FAIXAS_DE_PESSOAS, TIPOS_DE_DENUNCIA, type DadosDaDenuncia } from './sc
  *
  * As coordenadas NÃO entram no rascunho: um GPS de horas atrás enganaria; o app busca de novo.
  * A necessidade especial e o consentimento **nunca** entram (decisão S-56): dado de saúde não fica
- * no aparelho sem criptografia. A lista abaixo é de campos permitidos, então nada além dela é salvo.
+ * no aparelho sem criptografia. O **tipo** também não entra: cada denúncia começa sem opção
+ * escolhida no passo 1, para o cidadão dizer o que está acontecendo **agora** (e não herdar a
+ * escolha de uma tentativa anterior). A lista abaixo é de campos permitidos, então nada além dela é salvo.
  */
 export type Rascunho = Partial<DadosDaDenuncia>;
 
 export const chaveDoRascunho = (usuarioId: string) => `taligado.rascunho-denuncia.${usuarioId}`;
 
-const TIPOS = TIPOS_DE_DENUNCIA.map((t) => t.valor) as readonly string[];
 const FAIXAS = FAIXAS_DE_PESSOAS.map((f) => f.valor) as readonly string[];
 const CAMPOS_DE_TEXTO = ['logradouro', 'cep', 'pontoReferencia', 'descricao'] as const;
 
@@ -25,9 +26,7 @@ function sanear(bruto: unknown): Rascunho | null {
   const dados = bruto as Record<string, unknown>;
   const rascunho: Rascunho = {};
 
-  if (typeof dados.tipo === 'string' && TIPOS.includes(dados.tipo)) {
-    rascunho.tipo = dados.tipo as DadosDaDenuncia['tipo'];
-  }
+  // `tipo` é ignorado de propósito, inclusive o que estiver em rascunhos antigos.
   if (
     typeof dados.bairroId === 'number' &&
     Number.isInteger(dados.bairroId) &&
