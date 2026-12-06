@@ -18,19 +18,20 @@ Princípio da **minimização**: **CPF e data de nascimento não são coletados.
 | Dado | Origem | Finalidade | Base legal | Quem acessa |
 |---|---|---|---|---|
 | Nome | Cadastro | Identificar o autor para a operadora e personalizar o app | Consentimento (art. 7º, I) | Autor; Operador |
-| E-mail | Cadastro | Login e contato | Consentimento; execução do serviço solicitado | Autor; Operador (apenas necessário) **[SUPOSIÇÃO]** |
+| E-mail | Cadastro | Login e contato | Consentimento; execução do serviço solicitado | Autor; Operador (S-30) |
 | Senha | Cadastro | Autenticação | Consentimento; segurança | Ninguém (guardada só como hash) |
 | Telefone (opcional) | Cadastro | Permitir que a operadora entre em contato | Consentimento | Autor; Operador |
 | **Geolocalização** (GPS) | Registro da denúncia | Localizar a ocorrência e sugerir endereço | Consentimento (permissão do sistema + aceite) | Autor; Operador (exata). Outros cidadãos veem só posição aproximada (3 casas decimais) |
 | Endereço da ocorrência (logradouro, bairro, CEP, ponto de referência) | Denúncia | Localizar o problema | Consentimento; execução do serviço solicitado | Autor; Operador; público (só logradouro/bairro) |
 | Descrição, fotos, pessoas no local | Denúncia | Avaliar e priorizar o atendimento | Consentimento | Autor; Operador (fotos nunca ao público) |
-| Necessidade especial e detalhe (**dado de saúde = sensível**, art. 11) | Denúncia | Priorizar atendimento a pessoas dependentes de energia | **Consentimento específico e destacado** (art. 11, I) | Autor; Operador |
+| Necessidade especial, **só Sim/Não** (**dado de saúde = sensível**, art. 11) | Denúncia | Priorizar atendimento a pessoas dependentes de energia | **Consentimento específico e destacado** (art. 11, I), separado dos Termos e registrado com data | Autor; Operador (apagada ao fim da denúncia, RN-026) |
 | Token de push | Dispositivo | Notificar mudança de status | Consentimento (permissão do sistema) | Servidor |
 | Histórico de status e logs de acesso | Sistema | Auditoria e segurança | Legítimo interesse (art. 7º, IX) e obrigação de transparência | Operador; equipe técnica |
 
 **Pontos de atenção**
 - A **geolocalização é coletada só ao registrar a denúncia ou consultar o bairro**, com a permissão do sistema "ao usar o app". Não há rastreamento em segundo plano.
-- O campo "necessidade especial" pode revelar dado de **saúde**. O formulário deve explicar o uso e pedir o consentimento específico (texto na tela T-05). O detalhe é opcional além da marcação "Sim".
+- O campo "necessidade especial" pode revelar dado de **saúde**. Por minimização, é **só Sim/Não, sem texto livre** (decisão S-46). Com "Sim", o passo 3 do Denunciar mostra um **consentimento específico e destacado**, separado dos Termos; sem o aceite, a resposta não é enviada. A resposta não fica no rascunho do aparelho (S-56), nunca aparece na visão pública nem em logs, e é **apagada quando a denúncia termina** (RN-026).
+- As **fotos** podem conter a localização exata da casa nos metadados (EXIF). O app reduz a imagem e remove o EXIF antes de enviar, e a API remove de novo; o tipo é validado pelo conteúdo, o nome do arquivo é aleatório e a foto só é servida por rota autenticada ao autor e ao operador (S-49, RNF-015).
 - A **localização do autor** pode identificar onde mora. Por isso o público vê só bairro e rua, com coordenadas arredondadas (RN-014).
 
 ## 3. Consentimento
@@ -41,13 +42,14 @@ Princípio da **minimização**: **CPF e data de nascimento não são coletados.
 - O consentimento pode ser **revogado**: excluir a conta (RF-006) e desativar permissões no sistema.
 - Alteração relevante dos termos ⇒ nova versão e novo aceite.
 
-## 4. Retenção e anonimização **[SUPOSIÇÃO: S-14]**
+## 4. Retenção e anonimização (decisão S-14)
 
 | Dado | Retenção | Ao fim |
 |---|---|---|
 | Conta e dados pessoais | Enquanto a conta existir | Remoção ao excluir a conta (RN-024) |
-| Denúncias | Mantidas por prazo indeterminado, para estatística e histórico | **Anonimizadas** (sem vínculo com o autor) quando a conta é excluída |
-| Fotos | Enquanto a denúncia existir | Apagadas na exclusão da conta |
+| Denúncias | Mantidas por prazo indeterminado, para estatística e histórico | **Anonimizadas** (sem vínculo com o autor) quando a conta é excluída; uma denúncia em aberto continua aberta, e o painel mostra "Conta excluída" (S-50) |
+| Fotos | Enquanto a denúncia existir | Apagadas (arquivos e registros) na exclusão da conta |
+| Necessidade especial e consentimento | Enquanto a denúncia estiver em aberto | **Apagados** quando a denúncia fica Resolvida, Improcedente ou Cancelada (RN-026, S-47) e na exclusão da conta |
 | Tokens de push | Até o logout ou a exclusão da conta | Removidos |
 | Logs de acesso | 6 meses | Descarte automático |
 | Histórico de status | Com a denúncia | Nome do autor da alteração removido na anonimização (`alteradoPorId` = nulo) |
@@ -60,8 +62,8 @@ Para ambiente de demonstração, os dados são fictícios e podem ser apagados a
 |---|---|
 | Confirmação e acesso | Tela Perfil mostra os dados; "Minhas denúncias" lista o que foi enviado |
 | Correção | Edição de nome e telefone no Perfil (RF-005) |
-| Eliminação | "Excluir conta" (RF-006, RN-024) |
-| Portabilidade | Fora do MVP; sob solicitação, exportação em JSON feita pela equipe **[SUPOSIÇÃO]** |
+| Eliminação | "Excluir minha conta" no Perfil (RF-006, RN-024): tela própria que explica o que é apagado e o que fica, pede a **senha atual** e uma confirmação explícita (S-51, S-59) |
+| Portabilidade | Fora do MVP; sob solicitação, exportação em JSON feita pela equipe (S-31) |
 | Informação sobre compartilhamento | Termos e Política descrevem o compartilhamento com a Equatorial Pará |
 | Revogação do consentimento | Exclusão da conta e permissões do sistema |
 | Contato com o controlador | Canal de contato na Política (PEN-03) |
@@ -73,9 +75,10 @@ Para ambiente de demonstração, os dados são fictícios e podem ser apagados a
 - **RBAC** com papéis `CIDADAO` e `OPERADOR`; rotas `/painel/*` só para `OPERADOR`; o cidadão acessa apenas os próprios recursos (RN-014).
 - Contas de operador **só por seed**; nenhuma rota pública cria operador.
 - **HTTPS/WSS** em produção; `helmet` e CORS restrito às origens do painel; segredos só em variáveis de ambiente (RNF-013, RNF-023).
-- **Fotos** com nome aleatório, servidas apenas por rota autenticada ao autor e ao operador (RNF-015); tipos e tamanhos validados no servidor.
+- **Fotos** (F2-3): **só JPEG**, conferido pelo **conteúdo** (assinatura), nunca pela extensão nem pelo `Content-Type`; 3 por denúncia e 5 MB cada; o app converte e reduz antes de enviar e a API **remove os metadados (EXIF e XMP, onde fica a localização) de novo**; nome aleatório (UUID) numa pasta fora de qualquer rota pública; servidas apenas por rota autenticada ao autor e ao operador, com `Cache-Control: private, no-store` e `nosniff` (RNF-015); os arquivos só são gravados depois de validados e são apagados se o registro falhar.
 - **Auditoria:** cada mudança de status registra quem, o quê e quando (RN-011). O operador não consegue apagar histórico.
 - **Mensagens de erro genéricas** no login; *rate limit* (S-18).
+- **Exclusão de conta** exige a **senha atual** (`DELETE /me`, S-59): senha errada responde `403 SENHA_INCORRETA` sem mais detalhes e não apaga nada; a rota tem o mesmo limite de tentativas do login. Isso impede que um token roubado ou um celular desbloqueado apague a conta.
 
 ## 7. Proteção contra denúncias falsas, duplicadas e spam
 

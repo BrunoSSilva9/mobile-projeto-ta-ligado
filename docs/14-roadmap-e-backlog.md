@@ -1,21 +1,49 @@
 # 14 – Roadmap e backlog
 
-Priorização por **MoSCoW** e por dependência técnica. O prazo da disciplina não foi informado, por isso o roadmap é organizado por **fases**, não por datas (PEN). Esforço: **P** (≤ 1 dia), **M** (2 a 3 dias), **G** (≥ 4 dias), estimativa inicial.
+Priorização por **MoSCoW** e por dependência técnica. O prazo inicial de uma semana (a partir de 2026-11-18) foi **estendido**: as fases avançam por ordem de dependência, uma etapa por vez, sem datas fixas. Esforço: **P** (≤ 1 dia), **M** (2 a 3 dias), **G** (≥ 4 dias), estimativa inicial.
 
 ## Roadmap
 
 ```mermaid
 flowchart LR
-  F0["Fase 0<br/>Fundação"] --> F1["Fase 1<br/>MVP (Must)"] --> F2["Fase 2<br/>MVP+ (Should)"] --> F3["Fase 3<br/>Polimento (Could)"] --> FUT["Futuro<br/>(fora do MVP)"]
+  F0["Fase 0<br/>Fundação"] --> F1["Fase 1<br/>MVP (Must)"] --> RD["Redesign<br/>design system v2"] --> F2["Fase 2<br/>MVP+ (Should)"] --> F3["Fase 3<br/>Polimento (Could)"] --> FUT["Futuro<br/>(fora do MVP)"]
 ```
 
 | Fase | Objetivo | Entrega observável |
 |---|---|---|
 | **0 – Fundação** | Monorepo, ambiente, CI, banco, tema | `docker compose up` + apps abrindo, CI verde |
-| **1 – MVP (Must)** | Ciclo completo cidadão → operadora → cidadão | Demonstração: cadastra, denuncia, painel recebe em tempo real, operador atualiza, app reflete |
-| **2 – MVP+ (Should)** | Completar experiência e conformidade | Push, fotos, perfil/exclusão de conta, painel comunitário, previsão, lote, prioridade |
+| **1 – MVP (Must)** | Ciclo completo cidadão → operadora → cidadão | Demonstração: cadastra, denuncia, painel **Concluído em 2026-12-05 (S-63).**recebe em tempo real, operador atualiza, app reflete |
+| **Redesign do app (v2)** | Novo design system (azul para tocar, situação da energia sempre com ícone e texto, Atkinson Hyperlegible) e telas novas, só em `apps/mobile` | App no novo visual, com o mesmo comportamento da Fase 1 ([17](17-plano-redesign.md)) |
+| **2 – MVP+ (Should)** | Completar experiência e conformidade, **por camada** (API, painel e app) | Cancelar, pessoas e necessidade especial (com consentimento e retenção), fotos, perfil e exclusão de conta, previsão, lote e indicadores no painel; **push condicional, por último** ([18](18-plano-fase-2.md)) |
 | **3 – Polimento (Could)** | Refinos | Busca, mapa em tela cheia, alterar endereço, E2E |
 | **Futuro** | Evolução | Itens da seção "Fora do MVP" |
+
+> **Estado (2026-11-25):** Fases 0 e 1 concluídas; **redesign do app (B-046) concluído e mergeado na `develop`** (PR #5). Agora vem a **Fase 2**, por camada, com o plano em [18 – Plano da Fase 2](18-plano-fase-2.md) (decisões S-45 a S-60). O cronograma de uma semana do plano original foi **substituído** pela ordem abaixo.
+
+## Ordem da Fase 2
+
+Uma etapa por vez, na branch `feature/fase-2`; cada etapa só começa depois da verificação da anterior (S-54). A ordem segue as dependências: a exclusão de conta vem depois de necessidade especial e fotos, porque precisa apagar os dois; o que faltava da prioridade (B-033) entra junto com a necessidade especial.
+
+| Etapa | Itens | Camadas | Estimativa |
+|---|---|---|---|
+| F2-0 Preparação | Plano, decisões, regras e backlog | docs | P (1 h) |
+| F2-1 Cancelar denúncia | B-036 | API, app, painel | P (4 h) |
+| F2-2 Pessoas, necessidade especial e prioridade | B-032, B-033 | API, app, painel | M (8 h) |
+| F2-3 Fotos | B-031 | API, app, painel | G (14 h) |
+| F2-4 Perfil e exclusão de conta | B-037 | API, app, painel | M (8 h) |
+| F2-5 Previsão de reparo | B-034 | API, painel | P (4 h) |
+| F2-6 Resolução em lote | B-035 | API, painel | M (6 h) |
+| F2-7 Indicadores (só no painel) | B-038 | API, painel | P (4 h) |
+| F2-8 Acessibilidade e fechamento | B-039 | app, painel, docs | M (4 h) |
+| **Total sem push** | | | **≈ 53 h** |
+| F2-9 Push (condicional: *development build* + PEN-04) | B-030 | API, app | G (10 h) |
+| Could | B-045 | painel | P (3 h) |
+
+> **Se for preciso cortar**, nesta ordem: B-045, B-030 (push), B-035 (lote), B-038 (indicadores). Cancelar, necessidade especial, fotos e exclusão de conta não são cortados.
+
+> **Estado (F2-8):** as etapas **F2-0 a F2-8 estão concluídas** (B-031 a B-039 e B-033). Resta o **push (B-030, F2-9)**, condicional. O *Could* B-045 (painel no design system v2) foi **concluído em 2026-12-05**, junto com a marca da operadora (B-047).
+
+> O **plano detalhado da Fase 1** (PRs, arquivos, testes e critérios) está em [16 – Plano de implementação da Fase 1](16-plano-fase-1.md).
 
 ## Backlog priorizado
 
@@ -55,26 +83,34 @@ flowchart LR
 
 | ID | Item | Esforço | Requisitos |
 |---|---|---|---|
-| B-030 | Push: registro de token, envio com `expo-server-sdk`, abrir detalhe pelo toque; *development build* | G | RF-025, RN-019 |
-| B-031 | Anexar até 3 fotos (upload, rota autenticada, miniaturas) | M | RF-009, RN-013, RNF-015 |
-| B-032 | Pessoas afetadas e necessidade especial (consentimento específico) | P | RF-010, RN-015 |
-| B-033 | Prioridade no painel (destaque e ordenação) | P | RF-035 |
-| B-034 | Previsão de reparo (painel, detalhe e card do bairro) | M | RF-033, RN-009 |
-| B-035 | Agrupamento por bairro e resolução em lote | M | RF-034, RN-016 |
-| B-036 | Cancelar denúncia recebida | P | RF-015, RN-005 |
-| B-037 | Perfil: ver/editar dados; **excluir conta** (anonimização) | M | RF-004, RF-005, RF-006, RN-024 |
-| B-038 | Painel comunitário (indicadores de 30 dias) | P | RF-018, RN-017 |
-| B-039 | Acessibilidade: rótulos, contraste, alvos de toque, fontes a 200% | M | RNF-024, [12](12-acessibilidade.md) |
+| B-030 | **Push (condicional, F2-9):** registro de token, envio com `expo-server-sdk`, abrir detalhe pelo toque; exige *development build* (D-03) e credenciais (PEN-04). Nenhuma etapa depende dele (S-45) | G | RF-025, RN-019 |
+| B-031 | **Concluído.** Anexar até 3 fotos: redução e remoção de EXIF no app e na API, tipo pelo conteúdo, rota autenticada, miniaturas (F2-3, S-49) | G | RF-009, RN-013, RNF-015 |
+| B-032 | **Concluído.** Pessoas no local e necessidade especial **só Sim/Não**, com consentimento específico e retenção até o fim da denúncia (F2-2, S-46 a S-48) | M | RF-010, RN-015, RN-026 |
+| B-033 | **Concluído.** Prioridade no painel. Destaque, ordenação e filtro **já entregues na Fase 1**; o que falta (nulos na ordem, pessoas e retenção no detalhe) entra na F2-2 | P | RF-035 |
+| B-034 | **Concluído.** Previsão de reparo editável e removível no painel; o app já mostra no detalhe e no cartão do bairro (F2-5) | P | RF-033, RN-009 |
+| B-035 | **Concluído.** Aba "Por bairro" e resolução em lote, com confirmação (F2-6; menor prioridade do painel) | M | RF-034, RN-016 |
+| B-036 | **Concluído.** Cancelar denúncia recebida, no detalhe (F2-1) | P | RF-015, RN-005 |
+| B-037 | **Concluído.** Perfil: editar nome e telefone; **excluir conta** (anonimização; denúncia aberta continua aberta) (F2-4, S-50) | M | RF-004, RF-005, RF-006, RN-024 |
+| B-038 | **Concluído.** Indicadores dos últimos 30 dias **só no painel da operadora** (F2-7, S-52) | P | RF-018, RN-017 |
+| B-039 | **Concluído.** Acessibilidade: só o que o redesign não cobriu (telas novas do app e do painel) (F2-8) | M | RNF-024, [12](12-acessibilidade.md) |
+
+### Redesign do app (design system v2): antes da Fase 2
+
+| ID | Item | Esforço | Referência |
+|---|---|---|---|
+| B-046 | Redesign completo do app do cidadão (tokens e fonte, componentes, barra inferior, Início, Mapa, Denunciar em 3 passos, Sucesso, Ajuda, ajustes nas demais telas), em `feature/redesign-v2`, **sem mudar API, painel nem regras de negócio. **Concluído e mergeado na `develop` (PR #5)** | G | [17](17-plano-redesign.md), ADR-0006 |
 
 ### Fase 3 – Polimento (Could)
 
 | ID | Item | Esforço | Requisitos |
 |---|---|---|---|
-| B-040 | Alterar endereço de consulta na Home | P | RF-017 |
-| B-041 | Busca por bairro ou folha | P | RF-021 |
+| B-040 | Alterar endereço de consulta na Home. **Feito no redesign (B-046)**, só no aparelho (AsyncStorage), sem ir para a API | P | RF-017 |
+| B-041 | Busca por bairro ou folha. **Já entregue na Fase 1** (T-04); no redesign o rótulo vira "Procurar bairro ou folha" | P | RF-021 |
 | B-042 | Mapa em tela cheia | P | RF-022 |
 | B-043 | E2E (Playwright e Maestro) | M | [13](13-estrategia-de-testes.md) |
 | B-044 | Revisão de segurança (rate limit, headers, validação de upload) e cobertura | M | RNF-014 |
+| B-045 | **Painel:** alinhar as cores de situação (sem energia, oscilando, normal) e o tema do painel com o design system v2 do app. Fora do redesign de 2026-11; fica no fim da Fase 2 como Could (S-53) **Concluído em 2026-12-05 (S-63, [19](19-plano-painel.md)).**| P | [17](17-plano-redesign.md), [06](06-design-system.md) |
+| B-047 | **Painel:** marca conjunta Tá Ligado? × Equatorial Pará e aviso único de ambiente simulado (S-64). **Concluído em 2026-12-05.** | M | [19](19-plano-painel.md), [ADR-0001](adr/0001-integracao-simulada-com-operadora.md) |
 
 ### Fora do MVP (backlog futuro)
 
@@ -101,7 +137,7 @@ flowchart LR
 | RF-001 | B-011, B-012 | RF-013 | B-013, B-016 | RF-025 | B-030 |
 | RF-002 | B-012 | RF-014 | B-013, B-016 | RF-026 | B-011, B-020 |
 | RF-003 | B-011, B-012 | RF-015 | B-036 | RF-027 | B-014, B-021 |
-| RF-004 | B-037 | RF-016 | B-017, B-018 | RF-028 | B-019, B-020 |
+| RF-004 | B-016, B-037 | RF-016 | B-017, B-018 | RF-028 | B-019, B-020 |
 | RF-005 | B-037 | RF-017 | B-040 | RF-029 | B-020 |
 | RF-006 | B-037 | RF-018 | B-038 | RF-030 | B-019, B-022 |
 | RF-007 | B-013, B-015 | RF-019 | B-017, B-018 | RF-031 | B-019, B-022 |
@@ -115,7 +151,7 @@ flowchart LR
 
 | Risco | Mitigação |
 |---|---|
-| Push exige *development build* e credenciais (PEN-04) | Push é Should; o Must funciona só com WebSocket |
-| Mapas no Android exigem chave do Google (PEN-04) | Usar Expo Go na demonstração; plano B com tiles OSM (`UrlTile`) |
+| Push exige *development build* e credenciais (PEN-04) | Decisão D-03: dev no Expo Go; push é o **último** item e só entra se sobrar tempo; o Must funciona só com WebSocket |
+| Mapas no Android exigem chave do Google em *builds* próprios (PEN-04) | Expo Go não precisa de chave; plano B com tiles OSM (`UrlTile`). Painel usa Leaflet + OSM (sem chave) |
 | Três aplicações em um prazo curto | Fase 1 mínima; telas do painel simples; reuso dos tokens |
 | Telas ausentes no Figma (PEN-06) | Descrições em [05](05-telas-e-fluxos.md#telas-a-criar-no-protótipo) como guia |

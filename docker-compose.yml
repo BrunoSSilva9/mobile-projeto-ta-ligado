@@ -1,0 +1,56 @@
+# Banco de dados local do Tá Ligado?
+# Uso: docker compose up -d --build --wait   (ou: npm run db:up)
+# Sobe o PostgreSQL e, em seguida, um container de uso único (`preparar-banco`) aplica as migrations
+# e roda os seeds (bairros, operador de teste e, por padrão, os dados de demonstração).
+services:
+  db:
+    image: postgres:17
+    container_name: taligado-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-taligado}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-taligado}
+      POSTGRES_DB: ${POSTGRES_DB:-taligado}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - taligado-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-taligado} -d ${POSTGRES_DB:-taligado}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Roda uma vez por `up`, depois que o banco estiver saudável, e termina. É seguro repetir:
+  # `migrate deploy` só aplica o que falta e o seed atualiza em vez de duplicar.
+  preparar-banco:
+    build:
+      context: .
+      dockerfile: docker/preparar-banco.Dockerfile
+    image: taligado-preparar-banco
+    container_name: taligado-preparar-banco
+    restart: 'no'
+    depends_on:
+      db:
+        condition: service_healthy
+    # Usa SEED_OPERADOR_* do apps/api/.env quando ele existe; sem ele, valem os padrões abaixo.
+    env_file:
+      - path: apps/api/.env
+        required: false
+    environment:
+      # Dentro do Compose o banco é o serviço `db` (o .env da API aponta para localhost).
+      DATABASE_URL: postgresql://${POSTGRES_USER:-taligado}:${POSTGRES_PASSWORD:-taligado}@db:5432/${POSTGRES_DB:-taligado}?schema=public
+      NODE_ENV: development
+      SEED_DEMO: ${SEED_DEMO:-true}
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        export SEED_OPERADOR_SENHA="$${SEED_OPERADOR_SENHA:-operador-dev-123}"
+        npx prisma migrate deploy
+        npx prisma db seed
+        if [ "$$SEED_DEMO" = "true" ]; then npx tsx prisma/seed-demo.ts; fi
+
+volumes:
+  taligado-pgdata:

@@ -91,7 +91,8 @@ apps/api/
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/
-│   └── seed.ts              # bairros de Marabá e operadores
+│   ├── seed.ts              # 102 bairros de Marabá e operador de teste
+│   └── seed-demo.ts         # contas e denúncias de demonstração
 ├── src/
 │   ├── app.ts               # Express (middlewares, rotas)
 │   ├── server.ts            # HTTP + Socket.IO
@@ -153,6 +154,24 @@ apps/mobile/
 └── __tests__/
 ```
 
+> **Ajuste da Fase 0:** no Expo SDK 58 as rotas ficam em **`src/app/`** (e não em `app/` na raiz do app), junto de `src/components`, `src/theme` e `src/config`. A aba central é um marcador `src/app/(app)/(tabs)/fab.tsx` (o botão `ReportFab` abre o modal `src/app/(app)/denunciar.tsx`), porque uma rota `denunciar` dentro e fora do grupo `(tabs)` teria a mesma URL.
+>
+> **Estrutura real após o Passo 6 (S-41):**
+> ```
+> src/app/
+> ├── _layout.tsx            # providers + Stack.Protected (sessão)
+> ├── (auth)/ { login, cadastro }          # só existe SEM sessão
+> ├── (app)/                               # só existe COM sessão
+> │   ├── (tabs)/ { index, ocorrencias, perfil, fab }
+> │   └── denunciar.tsx                    # modal (T-05)
+> └── termos.tsx · privacidade.tsx         # abertos com ou sem sessão
+> src/ { components, config, features/auth, legal, services, store, testing, theme, __tests__ }
+> ```
+> - **Sem sessão**, o app abre o login; **com sessão**, as abas. A regra está no layout raiz: `Stack.Protected guard={!logado} redirectTo="/"` para `(auth)` e `guard={logado} redirectTo="/login"` para `(app)`. **O `redirectTo="/login"` é obrigatório:** sem ele, um app aberto sem sessão mostra "Unmatched Route", porque a rota `/` só existe dentro de `(app)`.
+> - A sessão (token e usuário) fica no `expo-secure-store`; o layout raiz mantém a tela de abertura até a sessão ser lida (evita o login "piscar" para quem já entrou).
+> - Um 401 `NAO_AUTENTICADO` com token derruba a sessão e limpa o cache (`encerrarSessao`); a guarda leva ao login sozinha.
+> - Arquivos de teste ficam **fora** de `src/app/` (o Expo Router os trataria como rotas): em `src/__tests__/` (telas e navegação) e ao lado do código (lógica); auxiliares em `src/testing/`.
+
 ### Gerenciamento de estado
 
 | Tipo de estado | Ferramenta | Exemplos |
@@ -169,8 +188,8 @@ Eventos WebSocket **não** criam um segundo "banco" no cliente: apenas atualizam
 
 O app é *offline-tolerante*, não *offline-first*:
 
-1. **Leitura:** o cache do TanStack Query é persistido em `AsyncStorage` (`persistQueryClient`). Sem rede, abre Home, Ocorrências e Minhas denúncias com o último estado e um `OfflineBanner` com a data da última atualização (RNF-007). A rede é monitorada com `@react-native-community/netinfo`.
-2. **Escrita:** o envio de denúncia exige conexão. O formulário é salvo como **rascunho** local a cada alteração e limpo apenas após `201` (RNF-008). Sem rede, o botão mostra o erro e preserva os dados.
+1. **Leitura:** o cache do TanStack Query é persistido em `AsyncStorage` (`persistQueryClient`). Sem rede, abre Home, Ocorrências e Minhas denúncias com o último estado e uma faixa de aviso (`AvisoDeConexao`) com a data da última atualização (RNF-007). O cache vale 24 h, só guarda leituras de uma lista permitida e é apagado ao sair da conta. A rede é monitorada com `@react-native-community/netinfo`.
+2. **Escrita:** o envio de denúncia exige conexão. O formulário é salvo como **rascunho** local a cada alteração e limpo apenas após `201` (RNF-008). O tipo, as coordenadas, a necessidade especial e as fotos não entram no rascunho (S-56, S-61). Sem rede, o botão mostra o erro e preserva os dados.
 3. **Sem fila automática:** evita duplicidade e conflito com a regra de uma denúncia em aberto (RN-006). Fila de envio offline fica no backlog.
 4. **Tempo real:** ao reconectar o WebSocket (ou voltar ao primeiro plano), o app **refaz as consultas ativas** para recuperar o que perdeu (RNF-009).
 
@@ -181,14 +200,18 @@ apps/painel/
 ├── src/
 │   ├── main.tsx · App.tsx · routes.tsx      # React Router
 │   ├── pages/ { Login, Painel, Detalhe }    # P-01, P-02, P-03
-│   ├── components/ { Filtros, Tabela, Mapa, Agrupado, Linha do tempo, Toast }
+│   ├── components/ { Filtros, Tabela, Mapa, Por bairro, Indicadores, Galeria, Alerta, Diálogo }
+│   │                 { Selos, Icone (+ icones.ts, SVG embutido), MarcaConjunta, AvisoDeSimulacao }
+│   ├── marca.ts                             # nome e logo da operadora simulada (S-64)
 │   ├── services/ { http.ts, socket.ts, som.ts }
-│   ├── store/ (Zustand: sessão) · hooks/ (TanStack Query)
-│   └── styles/tokens.css
+│   ├── store/ (Zustand: sessão) · features/ · providers/
+│   └── styles/ { tokens.css (único com cor solta), global.css }
+├── public/ { favicon.svg, marca/equatorial-energia.png }
 └── tests/
 ```
 
-- Mapa com **Leaflet** (tiles OpenStreetMap), pinos por status e tipo.
+- Mapa com **Leaflet** (tiles OpenStreetMap); marcadores `L.divIcon` com forma e ícone por situação (classe CSS, sem cor no código; `classeDoPino`).
+- **Marca e aviso (S-63, S-64):** `MarcaConjunta` no cabeçalho e no login; `AvisoDeSimulacao` aparece **uma vez**, em `App.tsx`, acima das rotas.
 - Alerta sonoro via `HTMLAudioElement`, habilitado por um clique inicial (S-19).
 - Estado servidor com TanStack Query; novos eventos `denuncia:criada` e `denuncia:status-atualizado` atualizam o cache e destacam a linha.
 
@@ -206,7 +229,7 @@ apps/painel/
 
 - Autenticação JWT e RBAC ([ADR-0004](adr/0004-autenticacao-jwt-com-rbac.md)); no Socket.IO, o token é validado no *handshake* e o cliente entra apenas nas salas permitidas ao seu papel.
 - Salas: `papel:OPERADOR`, `cidadaos` (eventos públicos anonimizados) e `usuario:{id}` (eventos privados do autor).
-- Desenvolvimento: `docker compose up -d` (PostgreSQL) + `npm run dev` em cada app. Demonstração: API e painel numa VPS ou serviço gratuito, com HTTPS (RNF-013).
+- Desenvolvimento: `npm run db:up` (PostgreSQL + container `preparar-banco`, que aplica as migrations e os seeds) + `npm run dev` em cada app. Demonstração: API e painel numa VPS ou serviço gratuito, com HTTPS (RNF-013).
 - Variáveis em `.env` (`DATABASE_URL`, `JWT_SECRET`, `EXPO_PUSH_ACCESS_TOKEN` opcional, `API_URL` etc.), com `.env.example` versionado (RNF-023).
 
 ## 8. Trabalho futuro de arquitetura

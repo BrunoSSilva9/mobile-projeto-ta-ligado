@@ -11,7 +11,7 @@ Organizados pelas características da **ISO/IEC 25010**. As métricas valem para
 | RNF-005 | Usabilidade | Mensagens claras | Todas as mensagens ao usuário em pt-BR, sem códigos técnicos, indicando o que fazer. |
 | RNF-006 | Usabilidade | Estados de tela | Toda tela que busca dados trata carregando, vazio e erro (com "Tentar novamente"). |
 | RNF-007 | Confiabilidade | Leitura offline | Sem internet, o app mostra a última Home, lista de ocorrências e "Minhas denúncias" em cache, com aviso "Sem conexão" e data da última atualização. |
-| RNF-008 | Confiabilidade | Rascunho de denúncia | O formulário é salvo localmente ao digitar; ao falhar o envio por falta de rede, nada é perdido e o usuário pode reenviar. Não há fila automática de envio no MVP (ver [ADR-0005](../adr/0005-estrategia-offline-simples.md)). |
+| RNF-008 | Confiabilidade | Rascunho de denúncia | O formulário é salvo localmente ao digitar; ao falhar o envio por falta de rede, nada é perdido e o usuário pode reenviar. O **tipo** não é guardado: cada denúncia começa sem tipo escolhido (S-61). Não há fila automática de envio no MVP (ver [ADR-0005](../adr/0005-estrategia-offline-simples.md)). |
 | RNF-009 | Confiabilidade | Reconexão em tempo real | Após queda de conexão, o cliente WebSocket reconecta automaticamente em ≤ 30 s e refaz as consultas para recuperar eventos perdidos. |
 | RNF-010 | Confiabilidade | Consistência | Mudança de status e registro de histórico ocorrem na **mesma transação**; nunca há status alterado sem histórico. |
 | RNF-011 | Segurança | Senhas | Armazenadas com hash `bcrypt` (custo ≥ 10); nunca em log ou resposta. |
@@ -19,7 +19,7 @@ Organizados pelas características da **ISO/IEC 25010**. As métricas valem para
 | RNF-013 | Segurança | Transporte e armazenamento do token | HTTPS/TLS e WSS em produção; no app o token fica em `expo-secure-store`. |
 | RNF-014 | Segurança | Validação e abuso | Entradas validadas no servidor (schemas); rate limit conforme S-18; uploads limitados a tipo e tamanho (RN-013). |
 | RNF-015 | Segurança | Acesso às fotos | Fotos servidas apenas por rota autenticada ao autor e ao operador; nomes de arquivo aleatórios (não previsíveis). |
-| RNF-016 | Compatibilidade | Versões mínimas do app | Android 8.0 (API 26) e iOS 15.1 **[SUPOSIÇÃO: S-10]**; confirmar contra o Expo SDK adotado. |
+| RNF-016 | Compatibilidade | Versões mínimas do app | Android 8.0 (API 26) e iOS 15.1 (decisão S-10); confirmar contra o Expo SDK adotado. |
 | RNF-017 | Compatibilidade | Navegadores do painel | Últimas 2 versões estáveis de Chrome, Edge e Firefox, a partir de 1024 px de largura. |
 | RNF-018 | Compatibilidade | Telas do app | Layout correto de 360 a 430 dp de largura (base do protótipo: 390), em retrato; fontes dinâmicas até 200%. |
 | RNF-019 | Manutenibilidade | Qualidade de código | TypeScript em modo `strict`, ESLint e Prettier sem erros; CI executa lint e testes a cada PR. |

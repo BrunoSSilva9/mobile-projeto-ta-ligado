@@ -46,8 +46,8 @@ erDiagram
     decimal latitude "opcional"
     decimal longitude "opcional"
     enum faixaPessoas "opcional"
-    boolean necessidadeEspecial
-    string detalheNecessidade "opcional"
+    boolean necessidadeEspecial "opcional (nulo = não informado ou apagado)"
+    datetime consentimentoNecessidadeEm "opcional"
     datetime previsaoReparo "opcional"
     string justificativa "se IMPROCEDENTE"
     datetime criadoEm
@@ -71,6 +71,10 @@ erDiagram
     enum papelAutor "CIDADAO | OPERADOR"
     string justificativa "opcional"
     datetime criadoEm
+  }
+  PROTOCOLO_SEQUENCIA {
+    int ano PK
+    int ultimo "ultimo numero usado no ano"
   }
   PUSH_TOKEN {
     uuid id PK
@@ -117,12 +121,12 @@ erDiagram
 | `tipo` | enum | `SEM_ENERGIA` / `OSCILACAO` (RN-002) |
 | `status` | enum | RN-003; padrão `RECEBIDA` |
 | `logradouro` | texto | obrigatório |
-| `cep` | texto? | opcional **[SUPOSIÇÃO]** |
+| `cep` | texto? | opcional (decisão S-25) |
 | `pontoReferencia`, `descricao` | texto? | descrição até 500 (S-07) |
 | `latitude`, `longitude` | decimal? | vazias sem GPS (RN-012) |
 | `faixaPessoas` | enum? | `ATE_3`, `DE_4_A_8`, `DE_9_A_20`, `RUA_TODA` |
-| `necessidadeEspecial` | booleano | padrão `false`; prioridade (RN-015) |
-| `detalheNecessidade` | texto? | obrigatório se `necessidadeEspecial` |
+| `necessidadeEspecial` | booleano? | Só Sim/Não (S-46); `null` = não informado, ou apagado ao encerrar a denúncia (RN-026). `true` = prioritária (RN-015). CHECK: `true` exige `consentimentoNecessidadeEm`; status final exige os dois nulos |
+| `consentimentoNecessidadeEm` | data? | Consentimento específico do "Sim" (LGPD, art. 11, I); apagado junto com a resposta. A coluna `detalheNecessidade` (texto livre) **foi removida na F2-2** |
 | `previsaoReparo` | data? | informada pelo operador (RN-009) |
 | `justificativa` | texto? | obrigatória em `IMPROCEDENTE` (RN-010) |
 | `criadoEm`, `atualizadoEm`, `finalizadaEm` | data | `finalizadaEm` em estados finais |
@@ -149,7 +153,9 @@ Máximo de 3 por denúncia (validado no serviço).
 | `id` | UUID | PK |
 | `denunciaId` | UUID | FK, `CASCADE` |
 | `statusAnterior` | enum? | nulo na criação |
-| `statusNovo` | enum | — |
+| `statusNovo` | enum | — (num registro `PREVISAO`, é igual ao `statusAnterior`) |
+| `evento` | enum | `STATUS` (mudança de status, padrão) ou `PREVISAO` (só a previsão de reparo mudou, S-60). A migration da F2-5 deu `STATUS` a todos os registros que já existiam |
+| `previsaoReparo` | data? | previsão definida neste registro; **nula num evento `PREVISAO` = previsão removida** |
 | `alteradoPorId` | UUID? | FK para `Usuario`, `SET NULL` |
 | `papelAutor` | enum | papel de quem alterou (auditoria, RN-011) |
 | `justificativa` | texto? | — |
@@ -164,6 +170,14 @@ Máximo de 3 por denúncia (validado no serviço).
 | `plataforma` | texto | `ios` ou `android` |
 
 Removido no logout (RF-004) e na exclusão de conta.
+
+### `ProtocoloSequencia`
+| Campo | Tipo | Regras |
+|---|---|---|
+| `ano` | inteiro | PK |
+| `ultimo` | inteiro | Último número de protocolo usado no ano |
+
+Incrementada de forma **atômica** (`INSERT … ON CONFLICT (ano) DO UPDATE SET ultimo = ultimo + 1 RETURNING ultimo`) dentro da transação que cria a denúncia (RN-023, S-34). Se a criação falhar, a transação desfaz o incremento e a sequência não fica com buracos. Não tem relacionamento com as outras tabelas.
 
 ## Visões derivadas (não armazenadas)
 

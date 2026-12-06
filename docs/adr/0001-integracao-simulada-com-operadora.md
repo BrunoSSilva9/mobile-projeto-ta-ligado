@@ -37,3 +37,7 @@ Em um cenário real, o painel é **substituído por uma integração via API** c
 - **Mock estático** (respostas fixas, sem painel): simples, mas não demonstra o tempo real nem a atualização de status. Descartada.
 - **Integração por e-mail/WhatsApp com a concessionária:** fora do escopo e sem canal garantido. Descartada.
 - **Raspagem (*scraping*) do site da Equatorial:** frágil e eticamente discutível. Descartada.
+
+## Atualização (2026-12-05, S-64)
+
+O painel passou a mostrar a marca da Equatorial Pará ao lado da do Tá Ligado?, seguindo o Guia Rápido de Aplicação de Marca do Grupo Equatorial, para deixar claro que ele representa a integração com a operadora. Por ser uma simulação, uma faixa no topo de todas as telas avisa, uma única vez, que é um **ambiente simulado** e que não é um sistema da Equatorial Pará. Nada muda na integração: continua simulada.
