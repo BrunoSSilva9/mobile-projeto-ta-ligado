@@ -72,51 +72,6 @@ O `db:seed` pode rodar várias vezes (atualiza os bairros e o operador sem dupli
 
 **Dados de demonstração:** o `npm run db:up` já os cria (desligue com `SEED_DEMO=false`). Para recriá-los à mão, `npm run db:seed:demo -w apps/api` cria 3 contas de cidadão de exemplo (`demo1@taligado.local`, `demo2@taligado.local` e `demo3@taligado.local`, senha `demo-12345`) e 5 denúncias em estados variados (recebida, em atendimento, oscilação, resolvida e improcedente), para a Início, o Mapa e o painel não ficarem vazios. Pode rodar várias vezes (só recria as denúncias dessas contas) e **nunca roda em produção**.
 
-## Checklist para a apresentação (tudo no notebook + um celular)
-
-Cenário: o notebook roda API, banco e painel; o celular (Expo Go) aparece espelhado na TV. Nada fica público: **não há túnel nem hospedagem**.
-
-**Antes (ensaie na rede do local):**
-1. **Rede:** notebook e celular na **mesma rede**. Em Wi-Fi que isola aparelhos (como o da universidade), use o **hotspot do celular** e conecte o notebook nele.
-2. **IP do notebook:** rode `ipconfig` e anote o IPv4 do adaptador Wi-Fi. **Ele muda a cada rede.** Em `apps/mobile/.env` ponha `EXPO_PUBLIC_API_URL=http://<IP>:3000`.
-3. **Firewall:** se o app disser "Sem conexão", libere a porta 3000 no Firewall do Windows (numa rede **Pública** ele costuma bloquear). Teste `http://<IP>:3000/health` no navegador do celular: deve mostrar `"db":"up"`.
-4. **Dados:** o `npm run db:up` já cria os dados de demonstração; para voltá-los ao estado inicial, `npm run db:seed:demo -w apps/api`.
-5. **Conta Expo:** o Expo CLI do notebook e o Expo Go do celular precisam estar logados na **mesma conta** (veja "Conta Expo" acima).
-
-**Na hora:**
-1. Abra o **Docker Desktop** e espere ficar "running". Sem ele o banco cai e o login dá erro 500.
-2. Na raiz: `npm run db:up` e `npm run dev` (API em `:3000` e painel em `:5173`).
-3. Em **outro terminal**, em `apps/mobile`: `npx expo start -c` (o `-c` é necessário sempre que o `EXPO_PUBLIC_API_URL` mudar) e escaneie o QR code no Expo Go.
-4. **Painel:** abra `http://localhost:5173` no notebook, entre como operador e clique em **Ativar som**.
-5. Celular: ligue o **modo não perturbe** antes de espelhar na TV, e siga o [roteiro de demonstração](#roteiro-de-demonstração).
-
-**Plano B:** se o celular não alcançar o notebook, confira nesta ordem: mesma rede (ou hotspot), IP atualizado no `.env` e Expo reiniciado com `-c`, firewall e Docker no ar.
-
-## Painel: marca e aviso de simulação
-
-O painel mostra o **Tá Ligado? × Equatorial Pará** e, no topo de todas as telas, **um único aviso** de ambiente simulado (decisão S-64). A logo da Equatorial segue o Guia Rápido de Aplicação de Marca do Grupo Equatorial (ago/2024): é o logotipo "Equatorial Energia" das distribuidoras, usado sem alterações. Para trocá-la ou retirá-la, mexa só em `apps/painel/src/marca.ts` e no arquivo `apps/painel/public/marca/equatorial-energia.png`; sem o arquivo, o painel mostra o nome "Equatorial Pará (EQTL – PA)" em texto. Se for tirar a logo do repositório, acrescente `apps/painel/public/marca/equatorial-energia.png` ao `.gitignore`.
-
-## Roteiro de demonstração
-
-Teste ponta a ponta, com os três lados ao mesmo tempo (API, painel no navegador e app no celular):
-
-1. `npm run db:up` (já roda as migrations e os seeds) e `npm run dev` (API em `:3000` e painel em `:5173`). Em **outro terminal**, `npm run dev:mobile` (Expo e QR code).
-2. **Painel:** entre como `operador@taligado.local` (senha em `apps/api/.env`). Abra a aba **Lista** e clique em **Ativar som**.
-3. **Celular (Expo Go):** **cadastre** uma conta de cidadão e entre. Na Início, confira "Olá, {nome}", o cartão **"Energia no seu bairro agora"** (situação **Normal**) e os atalhos.
-4. **Denunciar:** toque em **"Fazer denúncia"** e siga os 3 passos: escolha **"Estou sem energia"**, confira o endereço achado pelo GPS ("Sim, está certo") e toque em **"Enviar denúncia"**. Anote o número da denúncia (`TL-AAAA-NNNNNN`).
-5. **Painel, sem recarregar:** em até 2 s a denúncia aparece na lista com o alerta "Nova denúncia" e o som.
-6. **Painel:** filtre por status, veja a denúncia no **Mapa**, abra o detalhe e clique em **Iniciar atendimento** (com previsão de reparo).
-7. **App:** o detalhe e "Minhas denúncias" mostram **Em atendimento** em até 2 s, com o histórico e a previsão. Na Início o cartão muda para **Sem energia**, e na aba **Mapa** o bairro ganha o marcador e uma linha de área na cor da situação.
-8. **Painel:** marque como **Resolvida**. O app atualiza, o bairro volta a **Normal** e a ocorrência aparece no filtro **Normal** da aba Mapa.
-9. **Limite:** com a denúncia em aberto, tente enviar uma segunda: o app avisa e leva à que está aberta (409). Depois de resolvida, é possível enviar outra.
-10. **Improcedente:** no painel, o botão exige a justificativa (10 a 500 caracteres); ela aparece para o cidadão no detalhe.
-11. **Offline:** desligue a internet do celular. As telas continuam com os dados salvos e o aviso "Sem conexão" com a data da última atualização; o formulário guarda o rascunho. Religue: tudo atualiza sozinho.
-12. **Cancelar:** no app, com uma denúncia **Recebida**, abra o detalhe e toque em **"Cancelar denúncia"**; confirme no aviso. O painel mostra **Cancelada** sem recarregar. O botão não existe em "Em atendimento".
-13. **Pessoas, necessidade especial e fotos:** no passo 3 de "Fazer denúncia", escolha a **faixa de pessoas**, responda **Sim/Não** à pergunta sobre necessidade especial (o "Sim" exige marcar o consentimento específico) e anexe até **3 fotos** (a foto é reduzida e perde os metadados antes de subir). No painel, a denúncia aparece **Prioritária** no topo e o detalhe mostra a faixa, a necessidade e a **galeria de fotos**. Ao resolver, a necessidade especial é apagada.
-14. **Previsão de reparo:** no detalhe do painel, o bloco **"Previsão de reparo"** define, troca e **remove** a previsão; cada mudança aparece no **Histórico** do app, em tempo real.
-15. **Resolver em lote:** no painel, aba **Por bairro**: veja as contagens e use **"Resolver todas do bairro"** (confirme no diálogo). Todas as denúncias em aberto do bairro viram **Resolvidas**, inclusive as ainda não atendidas, e o app atualiza.
-16. **Indicadores:** a faixa no topo do painel mostra usuários cadastrados, denúncias registradas, em atendimento e resolvidas dos últimos 30 dias, com a taxa de resolução, e muda em tempo real.
-17. **Perfil:** no app, aba **Perfil**: **"Editar meus dados"** (nome e telefone) e **"Excluir minha conta"** (pede a senha e a confirmação; uma denúncia em aberto continua aberta no painel como **"Conta excluída"**).
 
 **Observações**
 - No Expo Go o mapa funciona **sem chave** do Google Maps; no painel o mapa usa Leaflet com OpenStreetMap (também sem chave). `GOOGLE_MAPS_API_KEY` e as credenciais de push (FCM/APNs) ficam nos `.env.example` **sem valor** e só serão necessárias no *development build* (pendência PEN-04).
