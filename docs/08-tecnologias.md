@@ -81,7 +81,7 @@ A stack preferida (React Native + Expo + TypeScript no app; Node.js + PostgreSQL
 | Husky + lint-staged + commitlint | Últimas | Hooks e Conventional Commits | Padroniza commits (CONTRIBUTING) | — |
 | **GitHub Actions** | — | CI: lint + testes (+ PostgreSQL de serviço) | Integrado ao GitHub | GitLab CI |
 | **EAS Build** (opcional) | — | *Development build* e APK/IPA | Necessário para push e para entregar o app instalável | Build local com Android Studio/Xcode |
-| **Docker Compose** | — | PostgreSQL local | Ambiente reproduzível (RNF-022) | Instalação local do Postgres |
+| **Docker Compose** | 2.24+ | PostgreSQL local e, num container de uso único (`preparar-banco`), migrations e seeds | Ambiente reproduzível (RNF-022); `npm run db:up` deixa o banco pronto | Instalação local do Postgres |
 | **npm workspaces** | npm 10+ | Gerenciar o monorepo | Zero ferramentas extras | pnpm, Turborepo, Nx |
 
 ## Decisões por tema solicitado

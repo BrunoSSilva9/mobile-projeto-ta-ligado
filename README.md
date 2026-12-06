@@ -19,7 +19,7 @@ Fluxo resumido: **cidadão envia → API salva → painel recebe em tempo real �
 
 ## Como rodar o projeto
 
-**Pré-requisitos:** Node.js 22 LTS ou superior (testado com 24), npm 10+, Docker (PostgreSQL) e o app **Expo Go** no celular (Android ou iOS). Reserve **pelo menos 4 GB livres em disco** para `node_modules` e para a imagem do Docker.
+**Pré-requisitos:** Node.js 22 LTS ou superior (testado com 24), npm 10+, Docker com Compose 2.24 ou superior (PostgreSQL; a primeira subida precisa de internet para montar a imagem `preparar-banco`) e o app **Expo Go** no celular (Android ou iOS). Reserve **pelo menos 4 GB livres em disco** para `node_modules` e para a imagem do Docker.
 
 ```bash
 # 1. Dependências (monorepo com npm workspaces)
@@ -31,12 +31,13 @@ cp apps/api/.env.example apps/api/.env
 cp apps/painel/.env.example apps/painel/.env
 cp apps/mobile/.env.example apps/mobile/.env   # ajuste EXPO_PUBLIC_API_URL com o IP da sua máquina
 
-# 3. Banco de dados (PostgreSQL 17)
+# 3. Banco de dados (PostgreSQL 17) já pronto: sobe o container, aplica as migrations e roda os seeds
+#    (102 bairros urbanos de Marabá, operador de teste e dados de demonstração). Na 1ª vez demora
+#    alguns minutos, porque monta a imagem `preparar-banco`.
 npm run db:up
 
-# 4. Esquema e dados iniciais (primeira migration + seed de bairros e operador de teste)
-npm run db:migrate
-npm run db:seed
+# 4. (Opcional) Rodar as migrations e o seed à mão (o passo 3 já fez isso):
+#    npm run db:migrate && npm run db:seed
 
 # 5. Subir a API e o painel com um comando...
 npm run dev          # API em http://localhost:3000 e painel em http://localhost:5173
@@ -51,13 +52,25 @@ npm run dev:painel   # http://localhost:5173
 
 **Conta Expo (obrigatória):** o Expo Go exige que o Expo CLI do computador e o app Expo Go do celular estejam **logados na mesma conta Expo** (gratuita, em <https://expo.dev/signup>). No computador rode `npx expo login` (confira com `npx expo whoami`) e entre com a mesma conta no Expo Go. Sem isso, o celular mostra "You need to be signed in to Expo Go and Expo CLI". O celular e o computador também precisam estar na mesma rede; em redes que isolam aparelhos (como o Wi-Fi da universidade), use `npx expo start --tunnel` em `apps/mobile`.
 
-**Operador de teste (somente desenvolvimento):** `operador@taligado.local` / `operador-dev-123` (definido em `apps/api/.env`).
+**Operador de teste (somente desenvolvimento):** `operador@taligado.local` / `operador-dev-123` (valores de `SEED_OPERADOR_*` em `apps/api/.env`; é a senha padrão do `docker compose` quando o arquivo não existe).
 
 **Verificações:** `npm run lint`, `npm run typecheck` e `npm test` na raiz rodam todos os apps. Para a cobertura da API: `npm run test:coverage -w apps/api`.
 
 **Banco de teste:** os testes de integração da API usam o banco `taligado_test` (o mesmo servidor do Docker), **criado e migrado automaticamente** na primeira execução. Eles apagam as tabelas desse banco a cada teste, então **nunca** apontam para o banco de desenvolvimento: o `vitest.config.ts` troca o nome do banco para `*_test` e o `globalSetup` recusa qualquer banco cujo nome não termine em `_test`. Rode `npm run db:up` antes de `npm test`.
 
-**Dados de demonstração (opcional):** `npm run db:seed:demo -w apps/api` cria 3 contas de cidadão de exemplo (`demo1@taligado.local`, `demo2@taligado.local` e `demo3@taligado.local`, senha `demo-12345`) e 5 denúncias em estados variados (recebida, em atendimento, oscilação, resolvida e improcedente), para a Início, o Mapa e o painel não ficarem vazios. Pode rodar várias vezes (só recria as denúncias dessas contas) e **nunca roda em produção**.
+**Docker Compose (`docker-compose.yml`, na raiz):** `npm run db:up` sobe o PostgreSQL (`db`) e depois um container de uso único, `preparar-banco` (`docker/preparar-banco.Dockerfile`), que roda `prisma migrate deploy`, `prisma db seed` e, por padrão, o seed de demonstração, e termina. Repetir é seguro. Para **não** criar os dados de demonstração, rode `SEED_DEMO=false npm run db:up` (ou ponha `SEED_DEMO=false` no `.env` da raiz). O operador usa `SEED_OPERADOR_*` do `apps/api/.env` (sem ele, `operador-dev-123`). **Zerar tudo** (apaga o banco de desenvolvimento): `docker compose down -v` e depois `npm run db:up`.
+
+**Banco que já existia (alternativa a `docker compose down -v`, mantendo o container):** o seed **não apaga** nada. Quem já tinha um banco de desenvolvimento com a lista antiga de bairros (17 itens) precisa zerá-lo para ficar só com os 102 bairros atuais. **Isso apaga todos os dados do banco de desenvolvimento** (nunca o de teste nem um de produção):
+
+```bash
+cd apps/api
+npx prisma migrate reset --force   # apaga tudo, reaplica as migrations e já roda o db:seed
+npm run db:seed:demo               # contas e denúncias de demonstração (o `db:up` faz isso sozinho)
+```
+
+O `db:seed` pode rodar várias vezes (atualiza os bairros e o operador sem duplicar). Um banco novo (`npm run db:up`) não precisa do reset.
+
+**Dados de demonstração:** o `npm run db:up` já os cria (desligue com `SEED_DEMO=false`). Para recriá-los à mão, `npm run db:seed:demo -w apps/api` cria 3 contas de cidadão de exemplo (`demo1@taligado.local`, `demo2@taligado.local` e `demo3@taligado.local`, senha `demo-12345`) e 5 denúncias em estados variados (recebida, em atendimento, oscilação, resolvida e improcedente), para a Início, o Mapa e o painel não ficarem vazios. Pode rodar várias vezes (só recria as denúncias dessas contas) e **nunca roda em produção**.
 
 ## Checklist para a apresentação (tudo no notebook + um celular)
 
@@ -67,7 +80,7 @@ Cenário: o notebook roda API, banco e painel; o celular (Expo Go) aparece espel
 1. **Rede:** notebook e celular na **mesma rede**. Em Wi-Fi que isola aparelhos (como o da universidade), use o **hotspot do celular** e conecte o notebook nele.
 2. **IP do notebook:** rode `ipconfig` e anote o IPv4 do adaptador Wi-Fi. **Ele muda a cada rede.** Em `apps/mobile/.env` ponha `EXPO_PUBLIC_API_URL=http://<IP>:3000`.
 3. **Firewall:** se o app disser "Sem conexão", libere a porta 3000 no Firewall do Windows (numa rede **Pública** ele costuma bloquear). Teste `http://<IP>:3000/health` no navegador do celular: deve mostrar `"db":"up"`.
-4. **Dados:** `npm run db:seed:demo -w apps/api` deixa a Início, o Mapa e o painel com conteúdo.
+4. **Dados:** o `npm run db:up` já cria os dados de demonstração; para voltá-los ao estado inicial, `npm run db:seed:demo -w apps/api`.
 5. **Conta Expo:** o Expo CLI do notebook e o Expo Go do celular precisam estar logados na **mesma conta** (veja "Conta Expo" acima).
 
 **Na hora:**
@@ -87,7 +100,7 @@ O painel mostra o **Tá Ligado? × Equatorial Pará** e, no topo de todas as tel
 
 Teste ponta a ponta, com os três lados ao mesmo tempo (API, painel no navegador e app no celular):
 
-1. `npm run db:up`, `npm run db:seed` e `npm run dev` (API em `:3000` e painel em `:5173`). Em **outro terminal**, `npm run dev:mobile` (Expo e QR code).
+1. `npm run db:up` (já roda as migrations e os seeds) e `npm run dev` (API em `:3000` e painel em `:5173`). Em **outro terminal**, `npm run dev:mobile` (Expo e QR code).
 2. **Painel:** entre como `operador@taligado.local` (senha em `apps/api/.env`). Abra a aba **Lista** e clique em **Ativar som**.
 3. **Celular (Expo Go):** **cadastre** uma conta de cidadão e entre. Na Início, confira "Olá, {nome}", o cartão **"Energia no seu bairro agora"** (situação **Normal**) e os atalhos.
 4. **Denunciar:** toque em **"Fazer denúncia"** e siga os 3 passos: escolha **"Estou sem energia"**, confira o endereço achado pelo GPS ("Sim, está certo") e toque em **"Enviar denúncia"**. Anote o número da denúncia (`TL-AAAA-NNNNNN`).

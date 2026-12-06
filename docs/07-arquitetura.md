@@ -91,7 +91,8 @@ apps/api/
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/
-│   └── seed.ts              # bairros de Marabá e operadores
+│   ├── seed.ts              # 102 bairros de Marabá e operador de teste
+│   └── seed-demo.ts         # contas e denúncias de demonstração
 ├── src/
 │   ├── app.ts               # Express (middlewares, rotas)
 │   ├── server.ts            # HTTP + Socket.IO
@@ -228,7 +229,7 @@ apps/painel/
 
 - Autenticação JWT e RBAC ([ADR-0004](adr/0004-autenticacao-jwt-com-rbac.md)); no Socket.IO, o token é validado no *handshake* e o cliente entra apenas nas salas permitidas ao seu papel.
 - Salas: `papel:OPERADOR`, `cidadaos` (eventos públicos anonimizados) e `usuario:{id}` (eventos privados do autor).
-- Desenvolvimento: `docker compose up -d` (PostgreSQL) + `npm run dev` em cada app. Demonstração: API e painel numa VPS ou serviço gratuito, com HTTPS (RNF-013).
+- Desenvolvimento: `npm run db:up` (PostgreSQL + container `preparar-banco`, que aplica as migrations e os seeds) + `npm run dev` em cada app. Demonstração: API e painel numa VPS ou serviço gratuito, com HTTPS (RNF-013).
 - Variáveis em `.env` (`DATABASE_URL`, `JWT_SECRET`, `EXPO_PUSH_ACCESS_TOKEN` opcional, `API_URL` etc.), com `.env.example` versionado (RNF-023).
 
 ## 8. Trabalho futuro de arquitetura

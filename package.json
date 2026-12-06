@@ -15,7 +15,7 @@
     "dev:api": "npm run dev -w apps/api",
     "dev:painel": "npm run dev -w apps/painel",
     "dev:mobile": "npm run start -w apps/mobile",
-    "db:up": "docker compose up -d",
+    "db:up": "docker compose up -d --build --wait",
     "db:down": "docker compose down",
     "db:migrate": "npm run db:migrate -w apps/api",
     "db:seed": "npm run db:seed -w apps/api",

@@ -1,0 +1,19 @@
+# O contexto do build é a raiz do repositório: só entra na imagem o que a preparação do banco usa.
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+docs
+**/coverage
+**/dist
+**/uploads
+**/.expo
+apps/mobile/*
+!apps/mobile/package.json
+apps/painel/*
+!apps/painel/package.json
+apps/api/src/*
+!apps/api/src/domain
+apps/api/tests
