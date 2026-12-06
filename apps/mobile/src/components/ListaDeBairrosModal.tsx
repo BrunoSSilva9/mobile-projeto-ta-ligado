@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
@@ -54,50 +54,53 @@ export function ListaDeBairrosModal({
 
   return (
     <Modal visible={visivel} animationType="slide" onRequestClose={fechar}>
-      <SafeAreaView style={styles.modal}>
-        <View style={styles.cabecalho}>
-          <Text accessibilityRole="header" style={[type.title2, styles.titulo]}>
-            Escolha o bairro
-          </Text>
-          <Button variante="texto" titulo="Fechar" nomeDoIcone="close" onPress={fechar} />
-        </View>
-        <View style={styles.busca}>
-          <TextField
-            rotulo="Buscar bairro ou folha"
-            placeholder="Ex.: Folha 28"
-            autoCorrect={false}
-            value={busca}
-            onChangeText={setBusca}
-          />
-        </View>
-        <FlatList
-          data={filtrados}
-          keyExtractor={(b) => String(b.id)}
-          keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={
-            <Text style={[type.body, styles.vazio]}>
-              {carregando ? 'Carregando bairros…' : 'Nenhum bairro encontrado.'}
+      {/* O Modal é uma janela nativa à parte: sem um provedor próprio, as margens da barra de status chegam zeradas. */}
+      <SafeAreaProvider>
+        <SafeAreaView style={styles.modal}>
+          <View style={styles.cabecalho}>
+            <Text accessibilityRole="header" style={[type.title2, styles.titulo]}>
+              Escolha o bairro
             </Text>
-          }
-          renderItem={({ item }) => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={rotuloDoBairro(item)}
-              accessibilityState={{ selected: item.id === valor }}
-              onPress={() => {
-                onEscolher(item.id);
-                fechar();
-              }}
-              style={styles.item}
-            >
-              <Text style={[type.body, styles.nome]}>{rotuloDoBairro(item)}</Text>
-              {item.id === valor ? (
-                <Ionicons name="checkmark" size={24} color={colors.action} />
-              ) : null}
-            </Pressable>
-          )}
-        />
-      </SafeAreaView>
+            <Button variante="texto" titulo="Fechar" nomeDoIcone="close" onPress={fechar} />
+          </View>
+          <View style={styles.busca}>
+            <TextField
+              rotulo="Buscar bairro ou folha"
+              placeholder="Ex.: Folha 28"
+              autoCorrect={false}
+              value={busca}
+              onChangeText={setBusca}
+            />
+          </View>
+          <FlatList
+            data={filtrados}
+            keyExtractor={(b) => String(b.id)}
+            keyboardShouldPersistTaps="handled"
+            ListEmptyComponent={
+              <Text style={[type.body, styles.vazio]}>
+                {carregando ? 'Carregando bairros…' : 'Nenhum bairro encontrado.'}
+              </Text>
+            }
+            renderItem={({ item }) => (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={rotuloDoBairro(item)}
+                accessibilityState={{ selected: item.id === valor }}
+                onPress={() => {
+                  onEscolher(item.id);
+                  fechar();
+                }}
+                style={styles.item}
+              >
+                <Text style={[type.body, styles.nome]}>{rotuloDoBairro(item)}</Text>
+                {item.id === valor ? (
+                  <Ionicons name="checkmark" size={24} color={colors.action} />
+                ) : null}
+              </Pressable>
+            )}
+          />
+        </SafeAreaView>
+      </SafeAreaProvider>
     </Modal>
   );
 }
