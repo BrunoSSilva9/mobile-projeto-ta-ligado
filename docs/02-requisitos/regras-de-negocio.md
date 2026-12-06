@@ -145,7 +145,7 @@ Toda mudança de status feita pelo **operador** gera evento em tempo real e, qua
 O cadastro exige aceite dos Termos de Uso e da Política de Privacidade, que informam o compartilhamento com a Equatorial Pará. Guardam-se `consentimentoEm` e `versaoTermos`. Sem aceite, não há conta. Base legal: consentimento (LGPD, art. 7º, I).
 
 ### RN-021 – Abrangência e bairros fixos
-O app atende **somente Marabá-PA**. Bairros e folhas vêm de uma lista fixa (*seed*) com coordenadas do centro, e não são criados por usuários.
+O app atende **somente Marabá-PA**. Bairros e folhas vêm de uma lista fixa (*seed*) com os **102 bairros urbanos** de Marabá e as coordenadas (aproximadas) do centro, e não são criados por usuários (S-65).
 
 ### RN-022 – Validação do cadastro (decisão S-12)
 Nome (2 a 100 caracteres), e-mail válido e único (sem diferenciar maiúsculas), senha com no mínimo 8 caracteres e igual à confirmação, telefone opcional no padrão brasileiro com DDD (ex.: `(94) 90000-0000`). **CPF e data de nascimento não são coletados.**
