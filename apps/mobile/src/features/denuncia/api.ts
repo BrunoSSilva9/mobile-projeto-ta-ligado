@@ -13,7 +13,11 @@ export type Bairro = {
   longitude: number;
 };
 
-export type BairroProximo = Bairro & { distanciaKm: number };
+export type BairroProximo = Bairro & {
+  distanciaKm: number;
+  /** `endereco`: pelo nome do bairro no endereço do celular; `distancia`: centro mais próximo (S-62). */
+  origem?: 'endereco' | 'distancia';
+};
 
 export type Coordenadas = { latitude: number; longitude: number };
 
@@ -36,12 +40,19 @@ export async function listarBairros(): Promise<Bairro[]> {
   return resposta.bairros;
 }
 
-/** Bairro de centro mais próximo do GPS (RN-025). `null` quando o usuário está longe demais (404). */
-export async function bairroMaisProximo(coordenadas: Coordenadas): Promise<BairroProximo | null> {
+/**
+ * Bairro do GPS (RN-025): pelo nome do bairro no endereço do celular, quando veio, ou pelo centro
+ * mais próximo (S-62). `null` quando o usuário está longe demais (404).
+ */
+export async function bairroMaisProximo(
+  coordenadas: Coordenadas,
+  nomeDoEndereco?: string | null,
+): Promise<BairroProximo | null> {
   try {
     return await http.get<BairroProximo>('/bairros/proximo', {
       lat: coordenadas.latitude,
       lng: coordenadas.longitude,
+      ...(nomeDoEndereco ? { bairro: nomeDoEndereco } : {}),
     });
   } catch (erro) {
     if (erro instanceof ErroDeApi && erro.status === 404) return null;

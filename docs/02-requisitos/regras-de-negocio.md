@@ -156,8 +156,12 @@ Cada denúncia recebe um protocolo único legível no formato `TL-AAAA-NNNNNN` (
 ### RN-024 – Exclusão de conta (decisão S-11)
 Ao excluir a conta, numa transação, nome, e-mail, telefone, senha, tokens de push, fotos (arquivos e registros) e a resposta de necessidade especial são removidos; as denúncias e o histórico são mantidos **anonimizados** (sem vínculo com o autor). **Uma denúncia em aberto continua aberta**, porque a falta de energia pode ser real: o operador só perde o contato e vê "Conta excluída" (decisão S-50). A exclusão exige confirmação explícita no app.
 
-### RN-025 – Bairro do usuário (decisão S-05)
-O bairro do usuário na Home é o de **centro mais próximo** das coordenadas do GPS (distância de Haversine), limitado a um raio máximo de 15 km; fora dele, o usuário escolhe o bairro manualmente. Sem GPS, usa-se o último bairro escolhido (guardado só no dispositivo).
+### RN-025 – Bairro do usuário (decisões S-05 e S-62)
+O bairro do usuário na Home (e a sugestão no formulário da denúncia) segue esta ordem, sempre limitada a um raio máximo de 15 km:
+1. **Pelo nome do bairro no endereço do celular** (S-62): se a geocodificação reversa trouxe um nome de bairro e ele corresponde a um item da lista fixa (sem diferenciar acentos, maiúsculas, zeros à esquerda das folhas e prefixos como "Bairro" ou "Residencial"), esse é o bairro. Se o nome vale para mais de um item (ex.: "Nova Marabá" e suas folhas), fica o de centro mais próximo entre eles.
+2. **Pelo centro mais próximo** das coordenadas do GPS (distância de Haversine), quando não veio nome ou ele não corresponde a nenhum bairro.
+
+Fora do raio, o usuário escolhe o bairro manualmente. Ele também pode trocar o bairro sugerido a qualquer momento. Sem GPS, usa-se o último bairro escolhido (guardado só no dispositivo). O nome lido no endereço não é gravado.
 
 ### RN-026 – Retenção da necessidade especial (decisão S-47)
 A resposta de necessidade especial e o registro do consentimento são **apagados** (passam a nulos) quando a denúncia chega a um status final (`RESOLVIDA`, `IMPROCEDENTE` ou `CANCELADA`), em qualquer caminho: mudança pelo operador, resolução em lote (RN-016) ou cancelamento pelo autor (RN-005). Depois disso a denúncia deixa de ser prioritária e o painel mostra que a informação foi apagada.

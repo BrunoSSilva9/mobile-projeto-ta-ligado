@@ -218,6 +218,20 @@ describe('chamadas à API', () => {
     expect(mockGet).toHaveBeenCalledWith('/bairros/proximo', { lat: -5.37, lng: -49.12 });
   });
 
+  it('bairroMaisProximo envia também o nome do bairro do endereço, quando há (S-62)', async () => {
+    mockGet.mockResolvedValue({ id: 1, nome: 'Morada Nova', distanciaKm: 0.4, origem: 'endereco' });
+
+    await bairroMaisProximo({ latitude: -5.33, longitude: -49.1 }, 'Morada Nova');
+    expect(mockGet).toHaveBeenLastCalledWith('/bairros/proximo', {
+      lat: -5.33,
+      lng: -49.1,
+      bairro: 'Morada Nova',
+    });
+
+    await bairroMaisProximo({ latitude: -5.33, longitude: -49.1 }, null);
+    expect(mockGet).toHaveBeenLastCalledWith('/bairros/proximo', { lat: -5.33, lng: -49.1 });
+  });
+
   it('bairroMaisProximo devolve null quando está longe de qualquer bairro (404)', async () => {
     mockGet.mockRejectedValue(new ErroDeApi('NAO_ENCONTRADO', 'Nenhum bairro.', 404));
 

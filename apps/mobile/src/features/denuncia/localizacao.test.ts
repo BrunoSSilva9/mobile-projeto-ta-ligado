@@ -1,6 +1,11 @@
 import * as Location from 'expo-location';
 
-import { montarLogradouro, obterLocalizacao } from './localizacao';
+import {
+  extrairBairroDoEndereco,
+  lerBairroDoEndereco,
+  montarLogradouro,
+  obterLocalizacao,
+} from './localizacao';
 
 jest.mock('expo-location', () => ({
   Accuracy: { Balanced: 3 },
@@ -34,6 +39,18 @@ describe('obterLocalizacao (RF-008)', () => {
       estado: 'ok',
       coordenadas: { latitude: -5.37, longitude: -49.12 },
       endereco: 'Rua das Flores, 10',
+      bairro: null,
+    });
+  });
+
+  it('devolve também o nome do bairro do endereço, quando vem (S-62)', async () => {
+    loc.reverseGeocodeAsync.mockResolvedValue([
+      { street: 'Rua Seis', streetNumber: '12', district: 'Morada Nova', city: 'Marabá' },
+    ] as never);
+
+    expect(await obterLocalizacao()).toMatchObject({
+      endereco: 'Rua Seis, 12',
+      bairro: 'Morada Nova',
     });
   });
 
@@ -94,7 +111,66 @@ describe('obterLocalizacao (RF-008)', () => {
       estado: 'ok',
       coordenadas: { latitude: -5.37, longitude: -49.12 },
       endereco: null,
+      bairro: null,
     });
+  });
+});
+
+describe('extrairBairroDoEndereco (S-62)', () => {
+  it.each([
+    [{ district: 'Morada Nova', city: 'Marabá' }, 'Morada Nova'],
+    [{ district: '  Folha 28 ', city: 'Marabá' }, 'Folha 28'],
+    // Sem `district`: lê do endereço completo do Android, no formato brasileiro.
+    [
+      {
+        district: null,
+        city: 'Marabá',
+        formattedAddress: 'R. Seis, 12 - Morada Nova, Marabá - PA, 68507-000, Brasil',
+      },
+      'Morada Nova',
+    ],
+    [
+      {
+        district: null,
+        city: 'Marabá',
+        formattedAddress: 'Tv. Um - Nova Marabá, Marabá - PA, Brasil',
+      },
+      'Nova Marabá',
+    ],
+    // Nunca a cidade nem a sigla do estado.
+    [{ district: 'Marabá', city: 'Marabá' }, null],
+    [{ district: 'MARABA', city: 'Marabá' }, null],
+    [
+      { district: null, city: 'Marabá', formattedAddress: 'Morada Nova, Marabá - PA, 68507-000' },
+      null,
+    ],
+    [{ district: null, city: 'Marabá', formattedAddress: 'R. Seis - Marabá, Marabá - PA' }, null],
+    [{ district: null, city: 'Marabá', formattedAddress: 'R. Seis, 12 - 68507-000, Brasil' }, null],
+    [{ district: ' ', city: null, formattedAddress: null }, null],
+    [{}, null],
+    [undefined, null],
+    [null, null],
+  ])('%j → %j', (entrada, esperado) => {
+    expect(extrairBairroDoEndereco(entrada as never)).toBe(esperado);
+  });
+});
+
+describe('lerBairroDoEndereco', () => {
+  it('lê só o bairro do ponto', async () => {
+    loc.reverseGeocodeAsync.mockResolvedValue([
+      { district: 'Cidade Nova', city: 'Marabá' },
+    ] as never);
+
+    expect(await lerBairroDoEndereco({ latitude: -5.36, longitude: -49.12 })).toBe('Cidade Nova');
+    expect(loc.reverseGeocodeAsync).toHaveBeenCalledWith({ latitude: -5.36, longitude: -49.12 });
+  });
+
+  it('sem resposta do endereço devolve null (nunca lança)', async () => {
+    loc.reverseGeocodeAsync.mockRejectedValue(new Error('sem rede'));
+    expect(await lerBairroDoEndereco({ latitude: -5.36, longitude: -49.12 })).toBeNull();
+
+    loc.reverseGeocodeAsync.mockResolvedValue([] as never);
+    expect(await lerBairroDoEndereco({ latitude: -5.36, longitude: -49.12 })).toBeNull();
   });
 });
 

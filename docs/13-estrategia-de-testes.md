@@ -21,7 +21,7 @@ Regras puras em `apps/api/src/domain/`, sem banco nem HTTP, com **Vitest**. Meta
 | `previsao` | Data futura aceita; passada recusada; menor previsão futura do bairro | RN-009 |
 | `protocolo` | Formato `TL-AAAA-NNNNNN`, sequência e unicidade por ano | RN-023 |
 | `prioridade` | Ordenação: prioritárias primeiro, depois da mais antiga à mais recente | RN-015 |
-| `bairro-proximo` | Centro mais próximo (Haversine); fora de 15 km ⇒ nenhum | RN-025 |
+| `bairro-proximo` | Centro mais próximo (Haversine); fora de 15 km ⇒ nenhum. `bairroDoLocal`: pelo nome do endereço (acentos, maiúsculas, "Folha 08", prefixos), folha mais próxima quando o nome vale para várias, volta ao centro mais próximo sem correspondência, homônimo fora do raio recusado | RN-025, S-62 |
 | `validacoes` | Schemas Zod de cadastro (senha ≥ 8, e-mail, telefone), denúncia (tipo, bairro, logradouro, descrição ≤ 500, fotos) | RN-022, RN-012, RN-013 |
 | `indicadores` | Contagens e taxa em 30 dias (limite de 100%) | RN-017 |
 

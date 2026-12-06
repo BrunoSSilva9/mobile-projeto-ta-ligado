@@ -127,7 +127,7 @@ De cima para baixo:
 | "Como funciona" | 3 passos: "Você avisa que a energia caiu.", "A Equatorial recebe o aviso na hora.", "Você acompanha aqui até a energia voltar." |
 | "Prefere falar com alguém?" | Horário da Central (placeholder, PEN-02) e o botão secundário **"Ligar para a Equatorial"** (`tel:`) |
 
-**Origem do bairro (RN-025, RF-017):** o bairro mais próximo da localização do celular. **"Trocar"** abre a lista de bairros (com busca por bairro ou folha); a escolha vale para o cartão e fica salva **só no aparelho** (AsyncStorage, uma chave por usuário), **sem ir para o cadastro nem para a API**. Com a escolha feita, o cartão mostra o botão **"Usar minha localização"**, que volta ao GPS e apaga a escolha. Uma escolha que não existe mais na lista é ignorada.
+**Origem do bairro (RN-025, RF-017):** o bairro que veio no endereço da localização do celular (ex.: "Morada Nova"); sem ele, o de centro mais próximo (S-62). **"Trocar"** abre a lista de bairros (com busca por bairro ou folha); a escolha vale para o cartão e fica salva **só no aparelho** (AsyncStorage, uma chave por usuário), **sem ir para o cadastro nem para a API**. Com a escolha feita, o cartão mostra o botão **"Usar minha localização"**, que volta ao GPS e apaga a escolha. Uma escolha que não existe mais na lista é ignorada.
 
 **Estados:** buscando a localização; **GPS negado ou desligado** ("Não achamos você pela localização do celular", com "Escolher bairro" e "Tentar de novo"); **fora de Marabá** (com "Escolher bairro"); erro ao carregar (com "Tentar de novo"); sem conexão (dados salvos e aviso de conexão no topo). A situação muda em tempo real com o evento `bairro:status-atualizado`.
 

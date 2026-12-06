@@ -9,7 +9,7 @@ import {
   type Coordenadas,
 } from './api';
 import type { FotoDoFormulario } from './fotos';
-import { obterLocalizacao, type ResultadoDaLocalizacao } from './localizacao';
+import { lerBairroDoEndereco, obterLocalizacao, type ResultadoDaLocalizacao } from './localizacao';
 import type { DadosDaDenuncia } from './schemas';
 
 /** A lista de bairros é fixa (RN-021): pode ficar em cache por bastante tempo. */
@@ -46,7 +46,7 @@ export type Gps = {
   coordenadas: Coordenadas | null;
   /** Logradouro sugerido pelo endereço do GPS. */
   endereco: string | null;
-  /** Bairro de centro mais próximo (RN-025), se houver. */
+  /** Bairro do GPS (RN-025): pelo nome no endereço do celular ou pelo centro mais próximo (S-62). */
   bairroSugerido: BairroProximo | null;
   podePedirDeNovo: boolean;
   /** O usuário moveu o pino no mapa (decisão S-23). */
@@ -67,10 +67,11 @@ export function useGps(): Gps {
   const [tentativa, setTentativa] = useState(0);
   const geracao = useRef(0);
 
-  const sugerirBairro = useCallback(async (posicao: Coordenadas) => {
+  /** Pergunta à API o bairro do ponto, levando o nome do bairro do endereço do celular (S-62). */
+  const sugerirBairro = useCallback(async (posicao: Coordenadas, nomeDoEndereco: string | null) => {
     const minha = geracao.current;
     try {
-      const achado = await bairroMaisProximo(posicao);
+      const achado = await bairroMaisProximo(posicao, nomeDoEndereco);
       if (minha === geracao.current) setBairroSugerido(achado);
     } catch {
       // Sem a sugestão, o usuário escolhe o bairro na lista.
@@ -86,7 +87,7 @@ export function useGps(): Gps {
       if (resultado.estado === 'ok') {
         setCoordenadas(resultado.coordenadas);
         setEndereco(resultado.endereco);
-        void sugerirBairro(resultado.coordenadas);
+        void sugerirBairro(resultado.coordenadas, resultado.bairro);
       } else if (resultado.estado === 'negada') {
         setPodePedirDeNovo(resultado.podePedirDeNovo);
       }
@@ -104,7 +105,11 @@ export function useGps(): Gps {
     podePedirDeNovo,
     mover: (nova) => {
       setCoordenadas(nova);
-      void sugerirBairro(nova);
+      const minha = geracao.current;
+      // O pino pode ter ido para outro bairro: lê de novo o nome do bairro desse ponto.
+      void lerBairroDoEndereco(nova).then((nome) => {
+        if (minha === geracao.current) void sugerirBairro(nova, nome);
+      });
     },
     tentarDeNovo: () => {
       setEstado('buscando');

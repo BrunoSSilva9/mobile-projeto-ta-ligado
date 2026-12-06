@@ -97,7 +97,7 @@ Erros: `400 VALIDACAO_ERRO` (sem senha), `403 SENHA_INCORRETA` ("Senha incorreta
 | Método | Rota | Auth | Descrição | Requisito |
 |---|---|---|---|---|
 | GET | `/bairros` | Qualquer | Lista fixa de bairros e folhas | RN-021 |
-| GET | `/bairros/proximo?lat=&lng=` | Cidadão | Bairro de centro mais próximo (até 15 km); devolve também `distanciaKm`; 404 fora do raio | RF-016, RN-025 |
+| GET | `/bairros/proximo?lat=&lng=&bairro=` | Cidadão | Bairro do usuário (até 15 km). `bairro` (opcional, até 100 caracteres) é o nome do bairro lido no endereço do celular: se corresponde à lista, vale esse bairro; senão, o de centro mais próximo (S-62). Devolve o bairro, `distanciaKm` e `origem` (`endereco` ou `distancia`); 404 fora do raio | RF-016, RN-025 |
 | GET | `/bairros/status` | Cidadão | Status de cada bairro, contagem e previsão | RF-019, RF-023 |
 
 **`GET /bairros/status`** → `200`

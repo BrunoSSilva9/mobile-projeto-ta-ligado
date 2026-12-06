@@ -2,7 +2,7 @@ import type { PrismaClient } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
 
-import { bairroMaisProximo, distanciaKm } from '../../domain';
+import { bairroDoLocal, distanciaKm } from '../../domain';
 import type { Autenticacao } from '../../shared/auth';
 import { erros } from '../../shared/errors';
 import { analisar } from '../../shared/validacao';
@@ -24,6 +24,8 @@ const proximoSchema = z.object({
     .number({ error: 'Longitude inválida.' })
     .min(-180, 'Longitude inválida.')
     .max(180, 'Longitude inválida.'),
+  /** Nome do bairro lido no endereço do celular (S-62), opcional. */
+  bairro: z.string().trim().max(100, 'Nome de bairro muito longo.').optional(),
 });
 
 /** Bairro com as coordenadas como número (o Prisma devolve `Decimal`). */
@@ -65,17 +67,22 @@ export function criarRotasBairros({
     },
   );
 
-  // RF-016: bairro de centro mais próximo do GPS, até 15 km (RN-025)
+  // RF-016: bairro do GPS, até 15 km (RN-025): pelo nome do endereço do celular, ou pelo centro
+  // mais próximo (S-62)
   router.get(
     '/bairros/proximo',
     autenticacao.autenticar,
     autenticacao.exigirPapel('CIDADAO'),
     async (req, res) => {
-      const { lat, lng } = analisar(proximoSchema, req.query);
+      const { lat, lng, bairro } = analisar(proximoSchema, req.query);
       const ponto = { latitude: lat, longitude: lng };
-      const achado = bairroMaisProximo(ponto, await listarBairros(prisma));
+      const achado = bairroDoLocal(ponto, await listarBairros(prisma), bairro);
       if (!achado) throw erros.naoEncontrado('Nenhum bairro encontrado perto da sua localização.');
-      res.json({ ...achado, distanciaKm: Math.round(distanciaKm(ponto, achado) * 100) / 100 });
+      res.json({
+        ...achado.bairro,
+        distanciaKm: Math.round(distanciaKm(ponto, achado.bairro) * 100) / 100,
+        origem: achado.origem,
+      });
     },
   );
 
