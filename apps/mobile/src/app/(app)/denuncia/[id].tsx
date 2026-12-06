@@ -4,7 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Aviso } from '@/components/Aviso';
 import { AvisoDeConexao } from '@/components/AvisoDeConexao';
+import { CancelarDenuncia } from '@/components/CancelarDenuncia';
 import { Cartao } from '@/components/Cartao';
+import { FotosDaDenuncia } from '@/components/FotosDaDenuncia';
 import { CabecalhoDeTela } from '@/components/CabecalhoDeTela';
 import { CarregandoOuOffline, EmptyState, ErrorState } from '@/components/Estados';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -13,14 +15,14 @@ import type { DenunciaDetalhe } from '@/features/acompanhamento/api';
 import { formatarDataHora } from '@/features/acompanhamento/formatacao';
 import { useDenuncia } from '@/features/acompanhamento/hooks';
 import { statusEmAberto } from '@/features/acompanhamento/status';
-import { rotuloDoTipo } from '@/features/denuncia/schemas';
+import { rotuloDaFaixa, rotuloDoTipo } from '@/features/denuncia/schemas';
 import { ErroDeApi } from '@/services/http';
 import { colors, space, type } from '@/theme';
 
 /**
- * T-07: detalhe da denúncia (RF-014, RF-024, RF-036). Só o autor vê. O status e o histórico mudam
- * sozinhos quando o evento do painel chega (o cache é atualizado pelo SocketProvider).
- * O botão "Cancelar" entra na Fase 2 (B-036).
+ * T-07: detalhe da denúncia (RF-014, RF-015, RF-024, RF-036). Só o autor vê. O status e o
+ * histórico mudam sozinhos quando o evento do painel chega (o cache é atualizado pelo
+ * SocketProvider). Enquanto a denúncia está `RECEBIDA`, o autor pode cancelá-la (decisão S-55).
  */
 export default function DetalheDaDenunciaScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -74,6 +76,14 @@ function Conteudo({ d }: { d: DenunciaDetalhe }) {
         <Text style={[type.caption, styles.muted]}>Enviada em {formatarDataHora(d.criadoEm)}</Text>
       </Cartao>
 
+      {d.status === 'RECEBIDA' ? <CancelarDenuncia id={d.id} /> : null}
+
+      {d.status === 'CANCELADA' ? (
+        <Aviso tom="info" icone="close-circle-outline" anunciar={false}>
+          Denúncia cancelada. A operadora não vai mais atender este aviso.
+        </Aviso>
+      ) : null}
+
       {d.status === 'IMPROCEDENTE' && d.justificativa ? (
         <Cartao>
           <Text accessibilityRole="header" style={[type.label, styles.rotulo]}>
@@ -101,6 +111,28 @@ function Conteudo({ d }: { d: DenunciaDetalhe }) {
           <Text style={[type.body, styles.muted]}>Referência: {d.pontoReferencia}</Text>
         ) : null}
       </Cartao>
+
+      {d.faixaPessoas || (aberta && typeof d.necessidadeEspecial === 'boolean') ? (
+        <Cartao>
+          <Text style={[type.label, styles.rotulo]}>No local</Text>
+          {d.faixaPessoas ? (
+            <Text style={[type.body, styles.texto]}>
+              {`Pessoas no local: ${rotuloDaFaixa(d.faixaPessoas)}`}
+            </Text>
+          ) : null}
+          {/* A resposta só existe enquanto a denúncia está aberta (RN-026). */}
+          {aberta && d.necessidadeEspecial === true ? (
+            <Text style={[type.body, styles.texto]}>
+              Necessidade especial: informada (com prioridade)
+            </Text>
+          ) : null}
+          {aberta && d.necessidadeEspecial === false ? (
+            <Text style={[type.body, styles.texto]}>Necessidade especial: não</Text>
+          ) : null}
+        </Cartao>
+      ) : null}
+
+      <FotosDaDenuncia fotos={d.fotos ?? []} />
 
       {d.descricao ? (
         <Cartao>

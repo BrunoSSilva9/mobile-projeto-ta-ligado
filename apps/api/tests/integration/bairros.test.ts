@@ -74,9 +74,37 @@ describe('GET /api/v1/bairros/proximo (RF-016, RN-025)', () => {
     const res = await buscar(token, '?lat=-5.358&lng=-49.104');
 
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ nome: 'Cidade Nova', folha: null });
+    expect(res.body).toMatchObject({ nome: 'Cidade Nova', folha: null, origem: 'distancia' });
     expect(res.body.distanciaKm).toBeGreaterThan(0);
     expect(res.body.distanciaKm).toBeLessThan(0.5);
+  });
+
+  it('com o nome do bairro do endereço, usa esse bairro mesmo com outro centro mais perto (S-62)', async () => {
+    const { token } = await registrarCidadao(app);
+
+    // Ponto ao lado do centro de Cidade Nova, mas o endereço do celular diz "São Félix".
+    const res = await buscar(
+      token,
+      `?lat=-5.358&lng=-49.104&bairro=${encodeURIComponent('sao FELIX')}`,
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ nome: 'São Félix', origem: 'endereco' });
+  });
+
+  it('nome que não está na lista: volta para o centro mais próximo', async () => {
+    const { token } = await registrarCidadao(app);
+
+    const res = await buscar(token, '?lat=-5.358&lng=-49.104&bairro=Inexistente');
+    expect(res.body).toMatchObject({ nome: 'Cidade Nova', origem: 'distancia' });
+  });
+
+  it('recusa nome de bairro longo demais com 400', async () => {
+    const { token } = await registrarCidadao(app);
+
+    const res = await buscar(token, `?lat=-5.358&lng=-49.104&bairro=${'a'.repeat(101)}`);
+    expect(res.status).toBe(400);
+    expect(res.body.erro.codigo).toBe('VALIDACAO_ERRO');
   });
 
   it('escolhe corretamente entre os bairros', async () => {

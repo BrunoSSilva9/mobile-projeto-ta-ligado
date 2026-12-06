@@ -3,6 +3,7 @@ import { Router } from 'express';
 
 import { criarRotasAuth } from './modules/auth/routes';
 import { criarServicoAuth } from './modules/auth/service';
+import { criarArmazenamento } from './modules/fotos/armazenamento';
 import { criarRotasBairros } from './modules/bairros/routes';
 import { criarRotasDenuncias } from './modules/denuncias/routes';
 import { criarServicoDenuncias } from './modules/denuncias/service';
@@ -24,6 +25,8 @@ export type RotasDeps = {
   publicador?: Publicador;
   /** Relógio injetável (testes). */
   relogio?: () => Date;
+  /** Pasta das fotos (`UPLOADS_DIR`). Fica fora de qualquer rota pública (S-49). */
+  uploadsDir?: string;
 };
 
 /** Todas as rotas da API, montadas em `/api/v1` pelo `createApp`. */
@@ -34,17 +37,26 @@ export function criarRotas({
   bcryptCost = 10,
   publicador = publicadorNulo,
   relogio,
+  uploadsDir = 'uploads',
 }: RotasDeps): Router {
   const limitesFinais: LimitesDeTaxa = { ...LIMITES_PADRAO, ...limites };
   const autenticacao = criarAutenticacao(prisma, segredoJwt);
   const router = Router();
+  const armazenamentoDeFotos = criarArmazenamento(uploadsDir);
 
   router.use(limitadorGeral(limitesFinais));
 
   router.use(
     criarRotasAuth({
-      servico: criarServicoAuth({ prisma, segredoJwt, bcryptCost }),
+      servico: criarServicoAuth({
+        prisma,
+        segredoJwt,
+        bcryptCost,
+        armazenamento: armazenamentoDeFotos,
+        publicador,
+      }),
       autenticar: autenticacao.autenticar,
+      exigirPapel: autenticacao.exigirPapel,
       limites: limitesFinais,
     }),
   );
@@ -57,7 +69,12 @@ export function criarRotas({
   );
   router.use(
     criarRotasDenuncias({
-      servico: criarServicoDenuncias({ prisma, publicador, relogio }),
+      servico: criarServicoDenuncias({
+        prisma,
+        publicador,
+        relogio,
+        armazenamento: armazenamentoDeFotos,
+      }),
       autenticacao,
     }),
   );

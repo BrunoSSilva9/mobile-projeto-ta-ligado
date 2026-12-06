@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   aplicarCriacao,
   aplicarMudancaDeStatus,
+  CHAVE_BAIRROS,
+  CHAVE_INDICADORES,
   chaveDoDetalhe,
   eventoDeCriacaoValido,
   eventoDeStatusValido,
@@ -79,6 +81,8 @@ export function TempoRealProvider({ children }: { children: ReactNode }) {
       const evento = eventoDeCriacaoValido(bruto);
       if (!evento) return;
       aplicarCriacao(queryClient, evento);
+      void queryClient.invalidateQueries({ queryKey: CHAVE_BAIRROS });
+      void queryClient.invalidateQueries({ queryKey: CHAVE_INDICADORES });
 
       setAlertas((atuais) =>
         atuais.some((a) => a.id === evento.id)
@@ -88,7 +92,8 @@ export function TempoRealProvider({ children }: { children: ReactNode }) {
               {
                 id: evento.id,
                 protocolo: evento.protocolo,
-                texto: `Nova denúncia: ${rotuloDoTipo(evento.tipo)} em ${nomeDoBairro(evento.bairro)}`,
+                // RN-015: a prioritária já chega dizendo que é prioritária.
+                texto: `${evento.prioritaria ? 'Nova denúncia prioritária' : 'Nova denúncia'}: ${rotuloDoTipo(evento.tipo)} em ${nomeDoBairro(evento.bairro)}`,
               },
             ],
       );
@@ -111,6 +116,8 @@ export function TempoRealProvider({ children }: { children: ReactNode }) {
       const evento = eventoDeStatusValido(bruto);
       if (!evento) return;
       aplicarMudancaDeStatus(queryClient, evento);
+      void queryClient.invalidateQueries({ queryKey: CHAVE_BAIRROS });
+      void queryClient.invalidateQueries({ queryKey: CHAVE_INDICADORES });
       // O detalhe aberto busca de novo (traz o nome de quem alterou e o histórico completo).
       void queryClient.invalidateQueries({ queryKey: chaveDoDetalhe(evento.id) });
     });

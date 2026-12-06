@@ -20,7 +20,7 @@ import { emitir, limparSockets, socketsCriados, ultimoSocket } from './socket';
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   TileLayer: () => null,
-  CircleMarker: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  Marker: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   Popup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
@@ -162,7 +162,10 @@ describe('Conexão em tempo real (RF-027)', () => {
 describe('Nova denúncia: alerta visual (RF-027)', () => {
   it('entra na lista sem recarregar, com destaque e selo "Nova"', async () => {
     const f = await abrirPainel();
-    const chamadas = f.mock.calls.length;
+    // Os indicadores (F2-7) são buscados de novo a cada evento; a lista, não.
+    const consultasDaLista = () =>
+      f.mock.calls.filter(([u]) => !String(u).endsWith('/painel/indicadores')).length;
+    const chamadas = consultasDaLista();
 
     await emitir('denuncia:criada', eventoCriada());
 
@@ -171,7 +174,7 @@ describe('Nova denúncia: alerta visual (RF-027)', () => {
     expect(within(linha).getByText('Nova')).toBeInTheDocument();
     expect(within(linha).getByText('Cidade Nova')).toBeInTheDocument();
     expect(screen.getByText('3 denúncias')).toBeInTheDocument();
-    expect(f.mock.calls.length).toBe(chamadas); // sem nova consulta
+    expect(consultasDaLista()).toBe(chamadas); // a lista não é consultada de novo
   });
 
   it('mostra o alerta com tipo e bairro, em uma região aria-live, com link para abrir', async () => {
@@ -223,6 +226,20 @@ describe('Nova denúncia: alerta visual (RF-027)', () => {
 
     expect(screen.getAllByText('TL-2026-000099')).toHaveLength(1);
     expect(screen.getAllByText(/Nova denúncia: Sem energia/)).toHaveLength(1);
+  });
+
+  it('a prioritária chega com o alerta "Nova denúncia prioritária" (RN-015)', async () => {
+    await abrirPainel();
+
+    await emitir(
+      'denuncia:criada',
+      eventoCriada({ id: 'p2', protocolo: 'TL-P2', prioritaria: true }),
+    );
+
+    const regiao = screen.getByRole('status', { name: 'Alertas de novas denúncias' });
+    expect(
+      await within(regiao).findByText(/Nova denúncia prioritária: Sem energia em Cidade Nova/),
+    ).toBeInTheDocument();
   });
 
   it('a prioritária entra depois das outras prioritárias, a normal no fim (RN-015)', async () => {
@@ -388,6 +405,29 @@ describe('Mudança de status em tempo real', () => {
       previsaoReparo: null,
     });
 
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['painel-denuncia', DENUNCIA_A.id] });
+    spy.mockRestore();
+  });
+
+  it('cancelada pelo cidadão (RF-015): sai da lista "Em aberto" e o detalhe é buscado de novo', async () => {
+    const f = await abrirPainel();
+    const chamadas = urlsDeDenuncias(f).length;
+    const spy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await emitir('denuncia:status-atualizado', {
+      id: DENUNCIA_A.id,
+      protocolo: 'TL-2026-000002',
+      statusAnterior: 'RECEBIDA',
+      status: 'CANCELADA',
+      previsaoReparo: null,
+      justificativa: null,
+      alteradoEm: '2026-11-19T17:05:00.000Z',
+      por: 'Você',
+    });
+
+    await waitFor(() => expect(screen.queryByText('TL-2026-000002')).toBeNull());
+    expect(await screen.findByText('1 denúncia')).toBeInTheDocument();
+    expect(urlsDeDenuncias(f).length).toBe(chamadas);
     expect(spy).toHaveBeenCalledWith({ queryKey: ['painel-denuncia', DENUNCIA_A.id] });
     spy.mockRestore();
   });

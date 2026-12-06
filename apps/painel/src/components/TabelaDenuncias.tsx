@@ -1,12 +1,8 @@
 import { Link } from 'react-router-dom';
 
 import { tempoDesde } from '../features/denuncias/formatacao';
-import {
-  nomeDoBairro,
-  rotuloDoStatus,
-  rotuloDoTipo,
-  type DenunciaDoPainel,
-} from '../features/denuncias/tipos';
+import { nomeDoBairro, type DenunciaDoPainel } from '../features/denuncias/tipos';
+import { SeloDePrioridade, SeloDeStatus, SeloDeTipo, SeloNova } from './Selos';
 
 /** Tabela de denúncias (RF-028): prioritárias já vêm no topo, na ordem da API (RN-015). */
 export function TabelaDenuncias({
@@ -56,24 +52,20 @@ export function TabelaDenuncias({
               }
             >
               <td>
-                {destacadas?.has(d.id) ? <span className="selo selo--nova">Nova</span> : null}
-                {d.prioritaria ? (
-                  <span className="selo selo--prioridade">Prioritária</span>
-                ) : (
-                  <span className="sr-only">Normal</span>
-                )}
+                {destacadas?.has(d.id) ? <SeloNova /> : null}
+                {d.prioritaria ? <SeloDePrioridade /> : <span className="sr-only">Normal</span>}
               </td>
               <td>{d.protocolo}</td>
-              <td>{rotuloDoTipo(d.tipo)}</td>
+              <td>
+                <SeloDeTipo tipo={d.tipo} />
+              </td>
               <td>
                 <strong>{nomeDoBairro(d.bairro)}</strong>
                 <br />
                 <span className="muted">{d.logradouro}</span>
               </td>
               <td>
-                <span className={`selo selo--${d.status.toLowerCase()}`}>
-                  {rotuloDoStatus(d.status)}
-                </span>
+                <SeloDeStatus status={d.status} />
               </td>
               <td>{tempoDesde(d.criadoEm, agoraMs)}</td>
               <td>

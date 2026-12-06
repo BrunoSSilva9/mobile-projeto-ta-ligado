@@ -8,7 +8,15 @@ import {
   JUSTIFICATIVA_MAX,
   previsaoParaIso,
 } from '../features/denuncias/acoes';
-import { atualizarStatus, obterDetalhe, type MudancaDeStatus } from '../features/denuncias/api';
+import { EditorDePrevisao } from '../components/EditorDePrevisao';
+import { GaleriaDeFotos } from '../components/GaleriaDeFotos';
+import { SeloDePrioridade, SeloDeStatus } from '../components/Selos';
+import {
+  atualizarPrevisao,
+  atualizarStatus,
+  obterDetalhe,
+  type MudancaDeStatus,
+} from '../features/denuncias/api';
 import { CHAVE_LISTAS, chaveDoDetalhe } from '../features/denuncias/cache';
 import { formatarDataHora } from '../features/denuncias/formatacao';
 import {
@@ -16,6 +24,8 @@ import {
   rotuloDoStatus,
   rotuloDoTipo,
   statusEmAberto,
+  textoDaNecessidade,
+  tituloDoHistorico,
   type DetalheDoPainel,
 } from '../features/denuncias/tipos';
 import { ErroDeApi } from '../services/http';
@@ -41,6 +51,20 @@ export function DetalhePage() {
     },
     onError: (erro) => {
       // Alguém (ou o cidadão) mudou o status antes: mostra a situação atual.
+      if (erro instanceof ErroDeApi && erro.codigo === 'TRANSICAO_INVALIDA') {
+        void queryClient.invalidateQueries({ queryKey: chaveDoDetalhe(id) });
+      }
+    },
+  });
+
+  const mudarPrevisao = useMutation({
+    mutationFn: (previsaoReparo: string | null) => atualizarPrevisao(id, previsaoReparo),
+    onSuccess: (detalhe) => {
+      queryClient.setQueryData(chaveDoDetalhe(id), detalhe);
+      void queryClient.invalidateQueries({ queryKey: CHAVE_LISTAS });
+    },
+    onError: (erro) => {
+      // O status mudou antes (ex.: o cidadão cancelou): mostra a situação atual.
       if (erro instanceof ErroDeApi && erro.codigo === 'TRANSICAO_INVALIDA') {
         void queryClient.invalidateQueries({ queryKey: chaveDoDetalhe(id) });
       }
@@ -83,6 +107,12 @@ export function DetalhePage() {
             mudar.reset();
             mudar.mutate(m);
           }}
+          salvandoPrevisao={mudarPrevisao.isPending}
+          erroDaPrevisao={mudarPrevisao.isError ? mudarPrevisao.error : null}
+          onSalvarPrevisao={(previsao) => {
+            mudarPrevisao.reset();
+            mudarPrevisao.mutate(previsao);
+          }}
         />
       )}
     </main>
@@ -94,11 +124,17 @@ function Conteudo({
   salvando,
   erro,
   onMudar,
+  salvandoPrevisao,
+  erroDaPrevisao,
+  onSalvarPrevisao,
 }: {
   d: DetalheDoPainel;
   salvando: boolean;
   erro: Error | null;
   onMudar: (mudanca: MudancaDeStatus) => void;
+  salvandoPrevisao: boolean;
+  erroDaPrevisao: Error | null;
+  onSalvarPrevisao: (previsaoReparo: string | null) => void;
 }) {
   const acoes = acoesDoOperador(d.status);
   const aberta = statusEmAberto(d.status);
@@ -107,18 +143,30 @@ function Conteudo({
     <>
       <header className="detalhe__topo">
         <h1>{d.protocolo}</h1>
-        <span className={`selo selo--${d.status.toLowerCase()}`}>{rotuloDoStatus(d.status)}</span>
-        {d.prioritaria ? <span className="selo selo--prioridade">Prioritária</span> : null}
+        <SeloDeStatus status={d.status} />
+        {d.prioritaria ? <SeloDePrioridade /> : null}
       </header>
 
       <div className="detalhe__blocos">
         <section className="card" aria-labelledby="bloco-autor">
           <h2 id="bloco-autor">Autor</h2>
           <dl className="dados">
-            <dt>Nome</dt>
-            <dd>{d.autor?.nome ?? 'Conta removida'}</dd>
-            <dt>Telefone</dt>
-            <dd>{d.autor?.telefone ?? 'Não informado'}</dd>
+            {d.autor ? (
+              <>
+                <dt>Nome</dt>
+                <dd>{d.autor.nome}</dd>
+                <dt>Telefone</dt>
+                <dd>{d.autor.telefone ?? 'Não informado'}</dd>
+              </>
+            ) : (
+              // A conta foi excluída (S-50): a denúncia continua, mas sem nome nem contato.
+              <>
+                <dt>Conta</dt>
+                <dd>Conta excluída</dd>
+                <dt>Contato</dt>
+                <dd>Sem contato: a pessoa excluiu a conta</dd>
+              </>
+            )}
           </dl>
         </section>
 
@@ -165,16 +213,12 @@ function Conteudo({
             ) : null}
             {d.faixaPessoas ? (
               <>
-                <dt>Pessoas afetadas</dt>
+                <dt>Pessoas no local</dt>
                 <dd>{FAIXAS[d.faixaPessoas] ?? d.faixaPessoas}</dd>
               </>
             ) : null}
-            {d.necessidadeEspecial ? (
-              <>
-                <dt>Necessidade especial</dt>
-                <dd>{d.detalheNecessidade ?? 'Sim'}</dd>
-              </>
-            ) : null}
+            <dt>Necessidade especial</dt>
+            <dd>{textoDaNecessidade(d, formatarDataHora)}</dd>
             {aberta && d.previsaoReparo ? (
               <>
                 <dt>Previsão de reparo</dt>
@@ -190,6 +234,13 @@ function Conteudo({
           </dl>
         </section>
 
+        {d.fotos.length > 0 ? (
+          <section className="card" aria-labelledby="bloco-fotos">
+            <h2 id="bloco-fotos">Fotos ({d.fotos.length})</h2>
+            <GaleriaDeFotos fotos={d.fotos} />
+          </section>
+        ) : null}
+
         <section className="card" aria-labelledby="bloco-acoes">
           <h2 id="bloco-acoes">Atualizar status</h2>
           {acoes.length === 0 ? (
@@ -202,16 +253,36 @@ function Conteudo({
           )}
         </section>
 
+        {aberta ? (
+          <section className="card" aria-labelledby="bloco-previsao">
+            <h2 id="bloco-previsao">Previsão de reparo</h2>
+            <EditorDePrevisao
+              // Recarrega o campo quando a previsão muda (salvou, removeu ou chegou por evento).
+              key={d.previsaoReparo ?? 'sem-previsao'}
+              previsao={d.previsaoReparo}
+              salvando={salvandoPrevisao}
+              erro={erroDaPrevisao}
+              onSalvar={onSalvarPrevisao}
+            />
+          </section>
+        ) : null}
+
         <section className="card" aria-labelledby="bloco-historico">
           <h2 id="bloco-historico">Histórico</h2>
           <ol className="historico">
-            {d.historico.map((h) => (
-              <li key={`${h.statusNovo}-${h.criadoEm}`}>
-                <strong>{rotuloDoStatus(h.statusNovo)}</strong>
+            {d.historico.map((h, indice) => (
+              <li key={`${h.evento ?? 'STATUS'}-${h.statusNovo}-${h.criadoEm}-${indice}`}>
+                <strong>{tituloDoHistorico(h, formatarDataHora)}</strong>
                 <span className="muted">
                   {' '}
                   · {h.por} · {formatarDataHora(h.criadoEm)}
                 </span>
+                {/* A previsão informada junto com a mudança de status (ex.: "Iniciar atendimento"). */}
+                {h.evento !== 'PREVISAO' && h.previsaoReparo ? (
+                  <p className="historico__just">
+                    Previsão de reparo: {formatarDataHora(h.previsaoReparo)}
+                  </p>
+                ) : null}
                 {h.justificativa ? <p className="historico__just">{h.justificativa}</p> : null}
               </li>
             ))}

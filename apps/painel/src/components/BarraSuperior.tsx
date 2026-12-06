@@ -1,6 +1,8 @@
 import { useTempoReal } from '../providers/tempo-real-contexto';
 import { encerrarSessao } from '../services/api';
 import { useSessao } from '../store/sessao';
+import { Icone } from './Icone';
+import { MarcaConjunta } from './MarcaConjunta';
 
 const ROTULOS = {
   conectando: 'Conectando…',
@@ -8,26 +10,24 @@ const ROTULOS = {
   reconectando: 'Reconectando…',
 } as const;
 
-/** Barra superior: logo, conexão em tempo real, som, operador logado e "Sair". */
+/** Barra superior: marca conjunta, conexão em tempo real, som, operador logado e "Sair". */
 export function BarraSuperior() {
   const usuario = useSessao((s) => s.usuario);
   const { estado, somAtivo, alternarSom } = useTempoReal();
 
   return (
     <header className="topbar">
-      <div className="logo" aria-label="Tá Ligado? Painel da Operadora">
-        <span className="logo__name">
-          Tá Ligado<span className="logo__mark">?</span>
-        </span>
-        <span className="logo__tagline">Painel da Operadora</span>
+      <div className="topbar__marca">
+        <MarcaConjunta />
+        <span className="topbar__subtitulo">Central de operações</span>
       </div>
       <div className="topbar__acoes">
         <span
-          className={`pill ${estado === 'conectado' ? 'pill--up' : estado === 'reconectando' ? 'pill--down' : ''}`}
+          className={`pill ${estado === 'reconectando' ? 'pill--down' : ''}`}
           role="status"
           aria-label={`Conexão em tempo real: ${ROTULOS[estado]}`}
         >
-          <span className="pill__dot" aria-hidden="true" />
+          <Icone nome={estado === 'conectado' ? 'sinal' : 'alerta'} tamanho={16} />
           {ROTULOS[estado]}
         </span>
         <button

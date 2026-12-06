@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { DenunciaCriadaEvento } from '../../src/realtime/publicador';
+import type { DenunciaCriadaEvento, StatusAtualizadoEvento } from '../../src/realtime/publicador';
 import {
   criarAppDeTeste,
   criarBairro,
@@ -95,7 +95,7 @@ describe('POST /api/v1/denuncias (RF-007, RF-011, RF-012, RF-036)', () => {
       longitude: -49.1231,
       faixaPessoas: 'DE_4_A_8',
       necessidadeEspecial: true,
-      detalheNecessidade: 'Idosa de 82 anos com inalação',
+      consentimentoNecessidade: true,
     });
     expect(res.status).toBe(201);
 
@@ -108,8 +108,8 @@ describe('POST /api/v1/denuncias (RF-007, RF-011, RF-012, RF-036)', () => {
       descricao: 'Estalo forte no poste',
       faixaPessoas: 'DE_4_A_8',
       necessidadeEspecial: true,
-      detalheNecessidade: 'Idosa de 82 anos com inalação',
     });
+    expect(d.consentimentoNecessidadeEm).toBeInstanceOf(Date); // RN-015: consentimento registrado
     expect(d.latitude?.toNumber()).toBeCloseTo(-5.3712, 4);
     expect(d.longitude?.toNumber()).toBeCloseTo(-49.1231, 4);
   });
@@ -143,7 +143,8 @@ describe('POST /api/v1/denuncias (RF-007, RF-011, RF-012, RF-036)', () => {
       pontoReferencia: null,
       descricao: null,
       faixaPessoas: null,
-      necessidadeEspecial: false,
+      necessidadeEspecial: null, // não informado (S-46)
+      consentimentoNecessidadeEm: null,
     });
   });
 
@@ -170,20 +171,104 @@ describe('POST /api/v1/denuncias (RF-007, RF-011, RF-012, RF-036)', () => {
       status: 'RECEBIDA',
       protocolo: `TL-${ANO}-000001`,
       autorId: id,
-      necessidadeEspecial: false,
+      necessidadeEspecial: null,
       previsaoReparo: null,
       justificativa: null,
     });
   });
 
-  it('não guarda o detalhe da necessidade quando não há necessidade especial', async () => {
-    const { token } = await registrarCidadao(app);
-    const res = await criar(token, { necessidadeEspecial: false, detalheNecessidade: 'ignorado' });
+  describe('necessidade especial só Sim/Não, com consentimento (RN-015, S-46)', () => {
+    it('"Não" é guardado sem consentimento; o texto livre da Fase 1 é descartado', async () => {
+      const { token } = await registrarCidadao(app);
+      const res = await criar(token, {
+        necessidadeEspecial: false,
+        detalheNecessidade: 'ignorado',
+      });
 
-    expect(res.status).toBe(201);
-    const d = await prisma.denuncia.findUniqueOrThrow({ where: { id: res.body.id } });
-    expect(d.necessidadeEspecial).toBe(false);
-    expect(d.detalheNecessidade).toBeNull();
+      expect(res.status).toBe(201);
+      const d = await prisma.denuncia.findUniqueOrThrow({ where: { id: res.body.id } });
+      expect(d.necessidadeEspecial).toBe(false);
+      expect(d.consentimentoNecessidadeEm).toBeNull();
+      expect(d).not.toHaveProperty('detalheNecessidade');
+    });
+
+    it('"Sim" com consentimento grava a data do consentimento', async () => {
+      const relogio = () => new Date('2026-11-25T15:00:00Z');
+      const appComRelogio = criarAppDeTeste({}, { relogio });
+      const { token } = await registrarCidadao(appComRelogio);
+
+      const res = await criar(
+        token,
+        { necessidadeEspecial: true, consentimentoNecessidade: true },
+        appComRelogio,
+      );
+
+      expect(res.status).toBe(201);
+      const d = await prisma.denuncia.findUniqueOrThrow({ where: { id: res.body.id } });
+      expect(d.necessidadeEspecial).toBe(true);
+      expect(d.consentimentoNecessidadeEm).toEqual(new Date('2026-11-25T15:00:00Z'));
+    });
+
+    it.each([
+      ['sem o consentimento', {}],
+      ['com o consentimento negado', { consentimentoNecessidade: false }],
+    ])('"Sim" %s: 400 no campo do consentimento e nada é criado', async (_nome, extra) => {
+      const { token } = await registrarCidadao(app);
+
+      const res = await criar(token, { necessidadeEspecial: true, ...extra });
+
+      expect(res.status).toBe(400);
+      expect(res.body.erro.detalhes).toEqual([
+        {
+          campo: 'consentimentoNecessidade',
+          mensagem:
+            'Para enviar a necessidade especial, autorize o envio dessa informação à Equatorial.',
+        },
+      ]);
+      expect(await prisma.denuncia.count()).toBe(0);
+    });
+
+    it('o consentimento sozinho (sem "Sim") não grava nada sensível', async () => {
+      const { token } = await registrarCidadao(app);
+      const res = await criar(token, { consentimentoNecessidade: true });
+
+      const d = await prisma.denuncia.findUniqueOrThrow({ where: { id: res.body.id } });
+      expect(d.necessidadeEspecial).toBeNull();
+      expect(d.consentimentoNecessidadeEm).toBeNull();
+    });
+
+    it('o banco recusa um "Sim" sem consentimento, mesmo gravado por fora da API (CHECK)', async () => {
+      const { id } = await registrarCidadao(app);
+      await expect(
+        prisma.denuncia.create({
+          data: {
+            protocolo: 'TL-2020-999999',
+            autorId: id,
+            bairroId: bairro.id,
+            tipo: 'SEM_ENERGIA',
+            logradouro: 'Rua X',
+            necessidadeEspecial: true,
+          },
+        }),
+      ).rejects.toThrow();
+    });
+
+    it('cancelar apaga a resposta e o consentimento (RN-026)', async () => {
+      const { token } = await registrarCidadao(app);
+      const criada = await criar(token, {
+        necessidadeEspecial: true,
+        consentimentoNecessidade: true,
+      });
+
+      await request(app)
+        .post(`/api/v1/denuncias/${criada.body.id}/cancelar`)
+        .set('Authorization', `Bearer ${token}`);
+
+      const d = await prisma.denuncia.findUniqueOrThrow({ where: { id: criada.body.id } });
+      expect(d.status).toBe('CANCELADA');
+      expect(d.necessidadeEspecial).toBeNull();
+      expect(d.consentimentoNecessidadeEm).toBeNull();
+    });
   });
 
   describe('autenticação e papel', () => {
@@ -318,7 +403,16 @@ describe('POST /api/v1/denuncias (RF-007, RF-011, RF-012, RF-036)', () => {
       ['longitude fora do intervalo', { latitude: -5.3, longitude: -181 }, 'longitude'],
       ['faixa de pessoas inválida', { faixaPessoas: 'MUITAS' }, 'faixaPessoas'],
       ['necessidade especial como texto', { necessidadeEspecial: 'sim' }, 'necessidadeEspecial'],
-      ['necessidade especial sem detalhe', { necessidadeEspecial: true }, 'detalheNecessidade'],
+      [
+        'necessidade especial sem consentimento',
+        { necessidadeEspecial: true },
+        'consentimentoNecessidade',
+      ],
+      [
+        'consentimento como texto',
+        { necessidadeEspecial: true, consentimentoNecessidade: 'sim' },
+        'consentimentoNecessidade',
+      ],
     ])('recusa %s', async (_nome, alteracao, campo) => {
       const { token } = await registrarCidadao(app);
       const res = await criar(token, alteracao);
@@ -385,7 +479,7 @@ describe('POST /api/v1/denuncias (RF-007, RF-011, RF-012, RF-036)', () => {
           latitude: -5.3712,
           longitude: -49.1231,
           necessidadeEspecial: true,
-          detalheNecessidade: 'Aparelho de oxigênio',
+          consentimentoNecessidade: true,
         },
         appEspiao,
       );
@@ -591,17 +685,19 @@ describe('GET /api/v1/denuncias/:id (RF-014, RF-036)', () => {
       latitude: -5.3712,
       longitude: -49.1231,
       faixaPessoas: 'DE_4_A_8',
-      necessidadeEspecial: false,
-      detalheNecessidade: null,
+      necessidadeEspecial: null, // não respondida (S-46)
       previsaoReparo: null,
       justificativa: null,
       fotos: [],
     });
+    expect(res.body).not.toHaveProperty('detalheNecessidade');
     expect(typeof res.body.latitude).toBe('number');
     expect(res.body.historico).toEqual([
       {
         statusAnterior: null,
         statusNovo: 'RECEBIDA',
+        evento: 'STATUS', // F2-5: o histórico passou a dizer o tipo do registro
+        previsaoReparo: null,
         por: 'Você',
         justificativa: null,
         criadoEm: criada.body.criadoEm,
@@ -694,5 +790,200 @@ describe('GET /api/v1/denuncias/:id (RF-014, RF-036)', () => {
     expect((await request(app).get(`/api/v1/denuncias/${criada.body.id}`)).status).toBe(401);
     const operador = await entrarComoOperador(app);
     expect((await abrir(operador.token, criada.body.id)).status).toBe(403);
+  });
+});
+
+describe('POST /api/v1/denuncias/:id/cancelar (RF-015, RN-005)', () => {
+  function cancelar(token: string, id: string, alvo = app) {
+    return request(alvo)
+      .post(`/api/v1/denuncias/${id}/cancelar`)
+      .set('Authorization', `Bearer ${token}`);
+  }
+
+  async function iniciarAtendimento(id: string, alvo = app) {
+    const operador = await entrarComoOperador(alvo);
+    return request(alvo)
+      .patch(`/api/v1/painel/denuncias/${id}/status`)
+      .set('Authorization', `Bearer ${operador.token}`)
+      .send({ status: 'EM_ATENDIMENTO' });
+  }
+
+  it('o autor cancela a denúncia RECEBIDA: 200 com o detalhe já como CANCELADA', async () => {
+    const maria = await registrarCidadao(app);
+    const criada = await criar(maria.token);
+
+    const res = await cancelar(maria.token, criada.body.id);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ id: criada.body.id, status: 'CANCELADA' });
+    expect(res.body.historico.map((h: { statusNovo: string }) => h.statusNovo)).toEqual([
+      'RECEBIDA',
+      'CANCELADA',
+    ]);
+    expect(res.body.historico[1]).toMatchObject({ statusAnterior: 'RECEBIDA', por: 'Você' });
+  });
+
+  it('grava status, data de encerramento e histórico (com o autor e o papel) no banco', async () => {
+    const maria = await registrarCidadao(app);
+    const criada = await criar(maria.token);
+
+    await cancelar(maria.token, criada.body.id);
+
+    const denuncia = await prisma.denuncia.findUniqueOrThrow({
+      where: { id: criada.body.id },
+      include: { historico: { orderBy: { criadoEm: 'asc' } } },
+    });
+    expect(denuncia.status).toBe('CANCELADA');
+    expect(denuncia.finalizadaEm).toBeInstanceOf(Date);
+    expect(denuncia.historico.at(-1)).toMatchObject({
+      statusAnterior: 'RECEBIDA',
+      statusNovo: 'CANCELADA',
+      alteradoPorId: maria.id,
+      papelAutor: 'CIDADAO',
+    });
+  });
+
+  it('depois de cancelar, o limite de uma em aberto é liberado e o cidadão registra outra (RN-006)', async () => {
+    const maria = await registrarCidadao(app);
+    const criada = await criar(maria.token);
+    expect((await criar(maria.token)).status).toBe(409);
+
+    await cancelar(maria.token, criada.body.id);
+
+    expect((await criar(maria.token)).status).toBe(201);
+  });
+
+  it('com a denúncia EM_ATENDIMENTO, recusa com 422 TRANSICAO_INVALIDA e nada muda', async () => {
+    const maria = await registrarCidadao(app);
+    const criada = await criar(maria.token);
+    expect((await iniciarAtendimento(criada.body.id)).status).toBe(200);
+
+    const res = await cancelar(maria.token, criada.body.id);
+
+    expect(res.status).toBe(422);
+    expect(res.body.erro.codigo).toBe('TRANSICAO_INVALIDA');
+    expect(res.body.erro.mensagem).toMatch(/não pode mais ser cancelada/);
+    const denuncia = await prisma.denuncia.findUniqueOrThrow({
+      where: { id: criada.body.id },
+      include: { historico: true },
+    });
+    expect(denuncia.status).toBe('EM_ATENDIMENTO');
+    expect(denuncia.historico).toHaveLength(2);
+  });
+
+  it.each(['RESOLVIDA', 'IMPROCEDENTE', 'CANCELADA'] as const)(
+    'denúncia já encerrada (%s) não é cancelada: 422',
+    async (status) => {
+      const maria = await registrarCidadao(app);
+      const criada = await criar(maria.token);
+      await finalizar(criada.body.id, status);
+
+      expect((await cancelar(maria.token, criada.body.id)).status).toBe(422);
+    },
+  );
+
+  it('cancelar e iniciar o atendimento ao mesmo tempo: só um vence e o outro recebe 422', async () => {
+    const maria = await registrarCidadao(app);
+    const criada = await criar(maria.token);
+    const operador = await entrarComoOperador(app);
+
+    const [doCidadao, doPainel] = await Promise.all([
+      cancelar(maria.token, criada.body.id),
+      request(app)
+        .patch(`/api/v1/painel/denuncias/${criada.body.id}/status`)
+        .set('Authorization', `Bearer ${operador.token}`)
+        .send({ status: 'EM_ATENDIMENTO' }),
+    ]);
+
+    expect([doCidadao.status, doPainel.status].sort()).toEqual([200, 422]);
+    const historico = await prisma.historicoStatus.count({
+      where: { denunciaId: criada.body.id },
+    });
+    expect(historico).toBe(2); // a criação e a única mudança que venceu
+  });
+
+  it('outro cidadão recebe 404, igual a uma denúncia que não existe (RN-014)', async () => {
+    const maria = await registrarCidadao(app);
+    const joao = await registrarCidadao(app);
+    const criada = await criar(maria.token);
+
+    expect((await cancelar(joao.token, criada.body.id)).status).toBe(404);
+    expect((await cancelar(joao.token, '00000000-0000-4000-8000-000000000000')).status).toBe(404);
+    expect((await cancelar(joao.token, 'nao-e-uuid')).status).toBe(404);
+    expect(
+      (await prisma.denuncia.findUniqueOrThrow({ where: { id: criada.body.id } })).status,
+    ).toBe('RECEBIDA');
+  });
+
+  it('sem token: 401; operador: 403 (ele usa as rotas do painel)', async () => {
+    const maria = await registrarCidadao(app);
+    const criada = await criar(maria.token);
+    const operador = await entrarComoOperador(app);
+
+    expect((await request(app).post(`/api/v1/denuncias/${criada.body.id}/cancelar`)).status).toBe(
+      401,
+    );
+    expect((await cancelar(operador.token, criada.body.id)).status).toBe(403);
+  });
+
+  describe('evento em tempo real depois do commit', () => {
+    function appComEspiao(falhar = false) {
+      const statusAtualizado = vi.fn(async (_evento: StatusAtualizadoEvento) => {
+        if (falhar) throw new Error('socket indisponível');
+      });
+      return {
+        statusAtualizado,
+        app: criarAppDeTeste({}, { publicador: { denunciaCriada: vi.fn(), statusAtualizado } }),
+      };
+    }
+
+    it('publica a mudança com o status anterior, a data do histórico e "Você"', async () => {
+      const { statusAtualizado, app: appEspiao } = appComEspiao();
+      const maria = await registrarCidadao(appEspiao);
+      const criada = await criar(maria.token, {}, appEspiao);
+
+      await cancelar(maria.token, criada.body.id, appEspiao);
+
+      expect(statusAtualizado).toHaveBeenCalledTimes(1);
+      const evento = statusAtualizado.mock.calls[0]![0];
+      expect(evento).toMatchObject({
+        statusAnterior: 'RECEBIDA',
+        por: 'Você',
+        denuncia: { id: criada.body.id, status: 'CANCELADA', autorId: maria.id },
+      });
+      const historico = await prisma.historicoStatus.findFirstOrThrow({
+        where: { denunciaId: criada.body.id, statusNovo: 'CANCELADA' },
+      });
+      expect(evento.alteradoEm).toEqual(historico.criadoEm);
+    });
+
+    it('não publica quando o cancelamento é recusado', async () => {
+      const { statusAtualizado, app: appEspiao } = appComEspiao();
+      const maria = await registrarCidadao(appEspiao);
+      const joao = await registrarCidadao(appEspiao);
+      const criada = await criar(maria.token, {}, appEspiao);
+
+      await cancelar(joao.token, criada.body.id, appEspiao); // 404
+      await finalizar(criada.body.id, 'RESOLVIDA');
+      await cancelar(maria.token, criada.body.id, appEspiao); // 422
+
+      expect(statusAtualizado).not.toHaveBeenCalled();
+    });
+
+    it('se a publicação falhar, o cancelamento continua valendo (200)', async () => {
+      const { app: appEspiao } = appComEspiao(true);
+      const maria = await registrarCidadao(appEspiao);
+      const criada = await criar(maria.token, {}, appEspiao);
+      const erroNoConsole = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      const res = await cancelar(maria.token, criada.body.id, appEspiao);
+
+      expect(res.status).toBe(200);
+      expect(
+        (await prisma.denuncia.findUniqueOrThrow({ where: { id: criada.body.id } })).status,
+      ).toBe('CANCELADA');
+      expect(erroNoConsole).toHaveBeenCalled();
+      erroNoConsole.mockRestore();
+    });
   });
 });

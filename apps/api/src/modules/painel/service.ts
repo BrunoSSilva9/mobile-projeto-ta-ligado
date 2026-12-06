@@ -1,8 +1,15 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 
 import {
+  camposSensiveisAoMudarStatus,
+  ehPrioritaria,
+  DIAS_DA_JANELA,
   ehStatusFinal,
   estaEmAberto,
+  inicioDaJanela,
+  resumirPorBairro,
+  taxaResolucao,
+  validarMudancaDePrevisao,
   validarPrevisao,
   validarTransicao,
   type StatusDenuncia,
@@ -10,7 +17,7 @@ import {
 import { publicadorNulo, type Publicador } from '../../realtime/publicador';
 import { erros } from '../../shared/errors';
 import { paraSnapshot } from '../denuncias/snapshot';
-import type { DadosDeStatus, FiltrosDoPainel } from './schemas';
+import type { DadosDePrevisao, DadosDeStatus, FiltrosDoPainel } from './schemas';
 
 export type PainelDeps = {
   prisma: PrismaClient;
@@ -29,6 +36,7 @@ const num = (valor: Prisma.Decimal | null): number | null =>
 
 const INCLUIR_DETALHE = {
   bairro: true,
+  fotos: { orderBy: [{ criadoEm: 'asc' }, { id: 'asc' }] },
   autor: { select: { id: true, nome: true, telefone: true } },
   historico: {
     orderBy: [{ criadoEm: 'asc' }, { id: 'asc' }],
@@ -43,7 +51,7 @@ function paraDetalheDoPainel(d: DenunciaDetalhada) {
   return {
     id: d.id,
     protocolo: d.protocolo,
-    prioritaria: d.necessidadeEspecial,
+    prioritaria: ehPrioritaria(d.necessidadeEspecial),
     tipo: d.tipo,
     status: d.status,
     autor: d.autor ? { id: d.autor.id, nome: d.autor.nome, telefone: d.autor.telefone } : null,
@@ -55,14 +63,19 @@ function paraDetalheDoPainel(d: DenunciaDetalhada) {
     latitude: num(d.latitude),
     longitude: num(d.longitude),
     faixaPessoas: d.faixaPessoas,
+    // Sim/Não ou nula (não informada, ou apagada ao encerrar: RN-026). Sem texto livre (S-46).
     necessidadeEspecial: d.necessidadeEspecial,
-    detalheNecessidade: d.detalheNecessidade,
+    consentimentoNecessidadeEm: d.consentimentoNecessidadeEm?.toISOString() ?? null,
     previsaoReparo: d.previsaoReparo?.toISOString() ?? null,
     justificativa: d.justificativa,
-    fotos: [] as { id: string; url: string }[], // fotos entram na Fase 2 (B-031)
+    fotos: d.fotos.map((f) => ({ id: f.id, url: `/api/v1/denuncias/${d.id}/fotos/${f.id}` })),
     historico: d.historico.map((h) => ({
       statusAnterior: h.statusAnterior,
       statusNovo: h.statusNovo,
+      // STATUS = mudança de status; PREVISAO = só a previsão mudou (S-60). `previsaoReparo` nulo
+      // num evento PREVISAO quer dizer "previsão removida".
+      evento: h.evento,
+      previsaoReparo: h.previsaoReparo?.toISOString() ?? null,
       papel: h.papelAutor,
       por: h.alteradoPor?.nome ?? (h.papelAutor === 'CIDADAO' ? 'Cidadão' : 'Operador'),
       justificativa: h.justificativa,
@@ -88,13 +101,23 @@ export function criarServicoPainel({
       ...(filtros.status ? { status: { in: filtros.status as StatusDenuncia[] } } : {}),
       ...(filtros.tipo ? { tipo: filtros.tipo } : {}),
       ...(filtros.bairroId ? { bairroId: filtros.bairroId } : {}),
-      ...(filtros.prioritarias !== undefined ? { necessidadeEspecial: filtros.prioritarias } : {}),
+      // "Só prioritárias" = Sim; "não prioritárias" = Não ou sem resposta (nula).
+      ...(filtros.prioritarias === true ? { necessidadeEspecial: true } : {}),
+      ...(filtros.prioritarias === false
+        ? { OR: [{ necessidadeEspecial: false }, { necessidadeEspecial: null }] }
+        : {}),
     };
 
     const [itens, total] = await Promise.all([
       prisma.denuncia.findMany({
         where,
-        orderBy: [{ necessidadeEspecial: 'desc' }, { criadoEm: 'asc' }, { id: 'asc' }],
+        // RN-015: prioritárias primeiro. `nulls: 'last'` é obrigatório: no PostgreSQL, em ordem
+        // decrescente, os nulos viriam ANTES do "Sim".
+        orderBy: [
+          { necessidadeEspecial: { sort: 'desc', nulls: 'last' } },
+          { criadoEm: 'asc' },
+          { id: 'asc' },
+        ],
         skip: (filtros.page - 1) * filtros.limite,
         take: filtros.limite,
         include: { bairro: { select: { id: true, nome: true, folha: true } } },
@@ -106,7 +129,7 @@ export function criarServicoPainel({
       itens: itens.map((d) => ({
         id: d.id,
         protocolo: d.protocolo,
-        prioritaria: d.necessidadeEspecial,
+        prioritaria: ehPrioritaria(d.necessidadeEspecial),
         tipo: d.tipo,
         status: d.status,
         bairro: { id: d.bairro.id, nome: d.bairro.nome, folha: d.bairro.folha },
@@ -180,6 +203,7 @@ export function criarServicoPainel({
           ...(justificativa ? { justificativa } : {}),
           ...(previsao ? { previsaoReparo: previsao } : {}),
           ...(ehStatusFinal(para) ? { finalizadaEm: agora } : {}),
+          ...camposSensiveisAoMudarStatus(para), // RN-026: apaga a necessidade especial ao encerrar
         },
       });
       if (alterada.count === 0) {
@@ -196,6 +220,8 @@ export function criarServicoPainel({
           alteradoPorId: operador.id,
           papelAutor: 'OPERADOR',
           justificativa,
+          // A previsão informada junto com a mudança de status também fica no registro.
+          previsaoReparo: previsao ?? null,
         },
       });
 
@@ -221,7 +247,221 @@ export function criarServicoPainel({
     return paraDetalheDoPainel(resultado.completa);
   }
 
-  return { listar, detalhe, atualizarStatus };
+  /**
+   * RF-033, RN-009, RN-011, decisão S-60: o operador **define, troca ou remove** só a previsão de
+   * reparo, **enquanto a denúncia está em aberto**. Cada mudança vira um registro no histórico
+   * (`evento: PREVISAO`, com o status igual antes e depois), na mesma transação (RNF-010).
+   * Pedir o mesmo valor que já está salvo não muda nada (sem registro nem evento). A gravação é
+   * condicional ao status lido: se o status mudou no meio tempo, a resposta é 422 (S-29).
+   * O evento sai depois do commit, no mesmo formato de sempre (`status` e `statusAnterior` iguais).
+   */
+  async function atualizarPrevisao(
+    operador: OperadorDaRequisicao,
+    id: string,
+    dados: DadosDePrevisao,
+  ) {
+    const agora = relogio();
+    const nova = dados.previsaoReparo === null ? null : new Date(dados.previsaoReparo);
+
+    const resultado = await prisma.$transaction(async (tx) => {
+      const atual = await tx.denuncia.findUnique({ where: { id } });
+      if (!atual) throw erros.naoEncontrado('Denúncia não encontrada.');
+
+      const validacao = validarMudancaDePrevisao({ status: atual.status, previsao: nova, agora });
+      if (!validacao.ok) {
+        if (validacao.codigo === 'PREVISAO_NO_PASSADO') {
+          throw erros.previsaoNoPassado(validacao.mensagem);
+        }
+        throw erros.transicaoInvalida(validacao.mensagem);
+      }
+
+      const igual = (atual.previsaoReparo?.getTime() ?? null) === (nova?.getTime() ?? null);
+      if (igual) return { mudou: false as const, id };
+
+      const alterada = await tx.denuncia.updateMany({
+        where: { id, status: atual.status }, // só altera se o status ainda for o que o operador viu
+        data: { previsaoReparo: nova },
+      });
+      if (alterada.count === 0) {
+        throw erros.transicaoInvalida(
+          'O status desta denúncia mudou enquanto você decidia. Atualize a tela e tente de novo.',
+        );
+      }
+
+      const historico = await tx.historicoStatus.create({
+        data: {
+          denunciaId: id,
+          evento: 'PREVISAO',
+          statusAnterior: atual.status,
+          statusNovo: atual.status,
+          previsaoReparo: nova,
+          alteradoPorId: operador.id,
+          papelAutor: 'OPERADOR',
+        },
+      });
+      return { mudou: true as const, id, status: atual.status, alteradoEm: historico.criadoEm };
+    });
+
+    const completa = await prisma.denuncia.findUniqueOrThrow({
+      where: { id },
+      include: INCLUIR_DETALHE,
+    });
+
+    // Depois do commit: uma falha ao emitir o evento não desfaz nem falha a operação.
+    if (resultado.mudou) {
+      try {
+        await publicador.statusAtualizado({
+          denuncia: paraSnapshot(completa),
+          statusAnterior: resultado.status,
+          alteradoEm: resultado.alteradoEm,
+          por: POR_OPERADORA,
+        });
+      } catch (erro) {
+        console.error('Falha ao publicar o evento denuncia:status-atualizado', erro);
+      }
+    }
+
+    return paraDetalheDoPainel(completa);
+  }
+
+  /**
+   * RF-034: visão agrupada por bairro, só com as denúncias em aberto (a conta é da regra de
+   * domínio `resumirPorBairro`).
+   */
+  async function listarPorBairro() {
+    const abertas = await prisma.denuncia.findMany({
+      where: { status: { in: ['RECEBIDA', 'EM_ATENDIMENTO'] } },
+      select: {
+        tipo: true,
+        status: true,
+        necessidadeEspecial: true,
+        bairro: { select: { id: true, nome: true, folha: true } },
+      },
+    });
+    return {
+      bairros: resumirPorBairro(
+        abertas.map((d) => ({
+          bairroId: d.bairro.id,
+          nome: d.bairro.nome,
+          folha: d.bairro.folha,
+          tipo: d.tipo,
+          status: d.status,
+          prioritaria: ehPrioritaria(d.necessidadeEspecial),
+        })),
+      ),
+    };
+  }
+
+  /**
+   * RF-034, RN-016: resolve de uma vez **todas as denúncias em aberto do bairro**. Numa única
+   * transação, cada uma vai para RESOLVIDA (única exceção de RN-004: RECEBIDA -> RESOLVIDA), com
+   * o seu registro no histórico (RN-011), `finalizadaEm` e a retenção da necessidade especial
+   * (RN-026). A gravação é condicional ao status lido: a denúncia que mudou no meio tempo (por
+   * exemplo, o cidadão cancelou) fica de fora, sem derrubar as outras. Os eventos em tempo real
+   * saem depois do commit, um por denúncia.
+   */
+  async function resolverBairro(operador: OperadorDaRequisicao, bairroId: number) {
+    const agora = relogio();
+
+    const bairro = await prisma.bairro.findUnique({ where: { id: bairroId } });
+    if (!bairro) throw erros.naoEncontrado('Bairro não encontrado.');
+
+    const resolvidas = await prisma.$transaction(async (tx) => {
+      const abertas = await tx.denuncia.findMany({
+        where: { bairroId, status: { in: ['RECEBIDA', 'EM_ATENDIMENTO'] } },
+        orderBy: [{ criadoEm: 'asc' }, { id: 'asc' }],
+      });
+
+      const feitas: { id: string; statusAnterior: StatusDenuncia; alteradoEm: Date }[] = [];
+      for (const atual of abertas) {
+        const validacao = validarTransicao({
+          de: atual.status,
+          para: 'RESOLVIDA',
+          ator: { papel: 'OPERADOR', ehAutor: false },
+          lote: true,
+        });
+        if (!validacao.ok) continue;
+
+        const alterada = await tx.denuncia.updateMany({
+          where: { id: atual.id, status: atual.status },
+          data: {
+            status: 'RESOLVIDA',
+            finalizadaEm: agora,
+            ...camposSensiveisAoMudarStatus('RESOLVIDA'), // RN-026
+          },
+        });
+        if (alterada.count === 0) continue;
+
+        const historico = await tx.historicoStatus.create({
+          data: {
+            denunciaId: atual.id,
+            statusAnterior: atual.status,
+            statusNovo: 'RESOLVIDA',
+            alteradoPorId: operador.id,
+            papelAutor: 'OPERADOR',
+          },
+        });
+        feitas.push({ id: atual.id, statusAnterior: atual.status, alteradoEm: historico.criadoEm });
+      }
+      return feitas;
+    });
+
+    // Depois do commit: uma falha ao emitir um evento não desfaz nem falha a operação.
+    for (const feita of resolvidas) {
+      try {
+        const completa = await prisma.denuncia.findUniqueOrThrow({
+          where: { id: feita.id },
+          include: INCLUIR_DETALHE,
+        });
+        await publicador.statusAtualizado({
+          denuncia: paraSnapshot(completa),
+          statusAnterior: feita.statusAnterior,
+          alteradoEm: feita.alteradoEm,
+          por: POR_OPERADORA,
+        });
+      } catch (erro) {
+        console.error('Falha ao publicar o evento denuncia:status-atualizado', erro);
+      }
+    }
+
+    return { resolvidas: resolvidas.length };
+  }
+
+  /**
+   * RF-018, RN-017: indicadores dos últimos 30 dias, calculados do banco. "Resolvidas" conta as
+   * denúncias que passaram a `RESOLVIDA` na janela (pelo histórico, que registra cada mudança
+   * uma vez); "em atendimento" é a situação de agora; usuários é o total de cidadãos.
+   */
+  async function indicadores() {
+    const desde = inicioDaJanela(relogio());
+    const [usuariosCadastrados, denunciasRegistradas, emAtendimento, resolvidas] =
+      await Promise.all([
+        prisma.usuario.count({ where: { papel: 'CIDADAO' } }),
+        prisma.denuncia.count({ where: { criadoEm: { gte: desde } } }),
+        prisma.denuncia.count({ where: { status: 'EM_ATENDIMENTO' } }),
+        prisma.historicoStatus.count({
+          where: { evento: 'STATUS', statusNovo: 'RESOLVIDA', criadoEm: { gte: desde } },
+        }),
+      ]);
+    return {
+      periodoDias: DIAS_DA_JANELA,
+      usuariosCadastrados,
+      denunciasRegistradas,
+      emAtendimento,
+      resolvidas,
+      taxaResolucao: taxaResolucao(resolvidas, denunciasRegistradas),
+    };
+  }
+
+  return {
+    listar,
+    detalhe,
+    atualizarStatus,
+    atualizarPrevisao,
+    listarPorBairro,
+    resolverBairro,
+    indicadores,
+  };
 }
 
 export type ServicoPainel = ReturnType<typeof criarServicoPainel>;

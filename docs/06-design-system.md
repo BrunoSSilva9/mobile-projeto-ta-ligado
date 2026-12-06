@@ -1,6 +1,6 @@
 # 06 – Design system (v2)
 
-> **Versão 2, aprovada em 2026-11-23** ([ADR-0006](adr/0006-redesign-design-system-v2.md), decisão S-44). Ela **substitui** o design system extraído do Figma (paleta verde e Plus Jakarta Sans), que vigorou na Fase 1. O Figma deixa de ser a fonte visual do **app do cidadão**; a fonte é este documento. O **painel** continua com o tema verde próprio (`apps/painel/src/styles/tokens.css`) e fica fora do redesign (item B-045 do backlog).
+> **Versão 2, aprovada em 2026-11-23** ([ADR-0006](adr/0006-redesign-design-system-v2.md), decisão S-44). Ela **substitui** o design system extraído do Figma (paleta verde e Plus Jakarta Sans), que vigorou na Fase 1. O Figma deixa de ser a fonte visual do **app do cidadão**; a fonte é este documento. O **painel** adotou o mesmo design system em 2026-12-05 (S-63, B-045): `apps/painel/src/styles/tokens.css` tem os mesmos valores deste documento e é o único arquivo do painel com cor solta. Diferenças por ser tela de computador: texto base de 16 px, botões e campos de 48 px. Veja a seção "Painel" no fim.
 >
 > Contraste e acessibilidade: [12](12-acessibilidade.md). Plano de implementação: [17](17-plano-redesign.md).
 
@@ -106,7 +106,7 @@ Componentes base construídos na **etapa R2** (`apps/mobile/src/components`): `B
 | `FilterChip` | 48 de altura, ícone, "Todos (n)"; selecionado **azul cheio** com texto branco; não selecionado branco com borda `borderField` |
 | `CartaoDeEscolha` | Rádio grande (≥ 104 de altura) com ícone, título e descrição; selecionado: borda azul de 3, fundo `actionSoft` e rádio marcado |
 | `Cartao` | Branco, canto 16, sem sombra; `destaque` = borda azul de 2 |
-| `Aviso` | Faixa com **ícone e texto** (erro, atenção, informação); o papel de alerta fica no `Text`, não no `View` |
+| `Aviso` | Faixa com **ícone e texto** (erro, atenção, informação); o papel de alerta fica no `Text`, não no `View`. `comBorda` (F2-4) acrescenta uma **borda de 2 na cor do tom**, para avisos graves como a exclusão da conta (ícone, texto e borda, nunca só cor) |
 | `CabecalhoDePasso` | "Voltar" (ícone + texto), "Passo X de 3" e barra de 3 segmentos |
 | Barra inferior (`BarraInferior.tsx`, **pronta na R3**) | 4 itens com ícone e texto (14 negrito): **Início, Mapa, Denunciar, Perfil**; aba ativa com pílula `actionTabPill` e texto `actionPressed`; fundo branco com borda superior `borderSubtle`; "Denunciar" com o ícone dentro de uma pílula azul cheia (56×32) |
 | `CartaoEnergiaDoBairro` (**R4**) | Cartão "Energia no seu bairro agora": ícone grande e nome da situação na cor dela, frase de apoio, endereço com pino, "Trocar" e "Usar minha localização"; cuida dos estados de GPS, fora de Marabá, erro e sem conexão |
@@ -135,8 +135,17 @@ Componentes base construídos na **etapa R2** (`apps/mobile/src/components`): `B
 - Os apelidos da migração (`bgCard`, `brand900`, `status.*`, `h1`, `subtitle`, `radius.card`, `space.half`…) **foram removidos na R10**: só existem os tokens deste documento.
 - Estilo: **`StyleSheet` do React Native + tema próprio**, sem biblioteca de UI (decisão S-27).
 - Título de cada tela marcado como `header`.
-- No painel: HTML semântico, `aria-live` para novas denúncias, tabela com `scope` (tema verde próprio; alinhamento em B-045).
+- No painel: HTML semântico, `aria-live` para novas denúncias, tabela com `scope`, ícone e texto em todo selo, marcadores do mapa com forma própria (círculo em aberto, quadrado encerrada).
 
 ## 8. Histórico
 
 A versão 1 (paleta verde `#006E2C`/`#34A853`, Plus Jakarta Sans, tokens extraídos do Figma e as decisões D-01 e D-02 sobre contraste do protótipo) vigorou na Fase 1 e está no histórico do Git (`git log -- docs/06-design-system.md`). A **D-02** (alvo de toque de 48 dp) continua valendo; a **D-01** (`#006E2C` e `#855300`) foi **substituída** pela paleta nova.
+
+## Painel (S-63, S-64)
+
+O painel usa os tokens deste documento em CSS (`apps/painel/src/styles/tokens.css`). O teste `tests/regras-do-tema.test.ts` falha se achar cor, `rgba(`, fonte, texto em maiúsculas ou `letter-spacing` fora desse arquivo, e `tests/contraste.test.ts` confere 4,5:1 (texto) e 3:1 (ícone e borda) nos pares de cor.
+
+- **Ações em azul, situação com ícone e texto:** selos de tipo (sem energia: raio cortado; oscilando: pulso) e de andamento (relógio, ferramenta, visto, x, proibido). Ícones feitos como SVG embutido, sem biblioteca nova.
+- **Mapa:** o marcador é um círculo vermelho com raio cortado (sem energia), um círculo laranja com pulso (oscilando) ou um quadrado cinza com visto (encerrada); a prioritária ganha um anel azul. A legenda mostra os mesmos desenhos.
+- **Marca:** o Tá Ligado? × Equatorial Pará, e o aviso de ambiente simulado numa única faixa no topo de todas as telas (S-64). O azul-noite e o lima são só da logo e do favicon.
+- **Fonte:** Atkinson Hyperlegible 400 e 700 (Google Fonts), no `index.html`.

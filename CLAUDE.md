@@ -26,7 +26,7 @@ docs/         # toda a documentação
 .github/      # templates de issue/PR e CI
 ```
 
-Status atual: documentação pronta; Fases 0 e 1 concluídas e mergeadas na `develop`; **redesign do app (design system v2, etapas R0 a R10, `docs/17-plano-redesign.md`) implementado na branch `feature/redesign-v2`** (ver `CHANGELOG.md`). Falta o **ensaio manual no celular** (Expo Go, fonte do sistema no máximo, TalkBack; roteiro no README) e o merge na `develop`, que depende de aprovação do usuário. Rotas do app em `apps/mobile/src/app/`. Próximo: Fase 2 (`docs/14-roadmap-e-backlog.md`), já usando os componentes novos: fotos, pessoas afetadas e necessidade especial (no passo 3 do Denunciar), cancelar denúncia, perfil completo, indicadores e, por último, push (precisa de development build). Não faça merge na `develop` sem aprovação do usuário.
+Status atual: Fases 0 e 1 e o **redesign do app (design system v2, `docs/17-plano-redesign.md`)** concluídos e mergeados na `develop`. **Fase 2: plano aprovado em `docs/18-plano-fase-2.md`** (decisões S-45 a S-60), executada por camada (API, painel e app) na branch `feature/fase-2`, uma etapa por vez: **F2-0 a F2-8 concluídas** (cancelar, pessoas/necessidade especial, fotos, perfil e exclusão de conta, previsão editável, lote por bairro, indicadores no painel, acessibilidade e fechamento); resta apenas o **push (F2-9), condicional** a *development build* e credenciais (PEN-04). Depois delas entraram: ajustes S-61 a S-65 (tipo fora do rascunho, bairro pelo nome do endereço, seed com 102 bairros) e o **painel no design system v2 com a marca Tá Ligado? × Equatorial Pará** (`docs/19-plano-painel.md`). Rotas do app em `apps/mobile/src/app/`. Não faça merge na `develop` sem aprovação do usuário.
 
 ## Onde fica cada documento
 
@@ -50,15 +50,17 @@ Status atual: documentação pronta; Fases 0 e 1 concluídas e mergeadas na `dev
 | Roadmap e backlog (B-xxx) | `docs/14-roadmap-e-backlog.md` |
 | Glossário | `docs/15-glossario.md` |
 | Plano de implementação da Fase 1 (PRs, tarefas, testes) | `docs/16-plano-fase-1.md` |
+| Plano do redesign do app (design system v2) | `docs/17-plano-redesign.md` |
+| **Plano da Fase 2** (etapas F2-0 a F2-9 por camada) | `docs/18-plano-fase-2.md` |
 | Textos legais (rascunho acadêmico) | `docs/legal/` |
 | Decisões (ADR) | `docs/adr/` |
 
 ## Convenções
 
 - **Rastreabilidade:** IDs `RF-xxx`, `RNF-xxx`, `RN-xxx`, `US-xxx`, `UC-xx`, `T-xx`/`P-xx` (telas), `B-xxx` (backlog), `S-xx`, `PEN-xx`. Ao mudar uma regra, atualize RF/RN/US/UC/backlog **e mantenha os IDs consistentes entre os documentos**.
-- **Decisões:** registre como `S-xx` em `docs/01-visao-e-escopo.md` (seção 8). Decisões aprovadas S-01 a S-21; S-22 a S-43 aguardam confirmação, exceto S-33, S-38, S-42 e S-43, já definidas. Não invente funcionalidades que não estejam no Figma ou nas decisões documentadas.
+- **Decisões:** registre como `S-xx` em `docs/01-visao-e-escopo.md` (seção 8). Decisões aprovadas S-01 a S-21; S-22 a S-43 aguardam confirmação, exceto S-33, S-38, S-42 e S-43, já definidas. S-44 (redesign), S-45 a S-60 (Fase 2) e os ajustes S-61 a S-65 estão definidos. Não invente funcionalidades que não estejam no Figma ou nas decisões documentadas.
 - **Regras de negócio** vivem em `apps/api/src/domain` (funções puras, com testes unitários). Meta: ≥ 90% de cobertura nesse módulo.
-- **Design (v2):** use os tokens de `docs/06-design-system.md` (`apps/mobile/src/theme`); nenhuma cor ou fonte solta. **Azul é para tocar; vermelho, laranja e verde só mostram a situação da energia, e sempre com ícone e texto.** Todo ícone tem texto visível, sem texto todo em maiúsculas, fonte Atkinson Hyperlegible (mínimo 14), alvos ≥ 48 dp e botões/campos de 56. Um teste (`apps/mobile/src/theme/regras-do-tema.test.ts`) falha se achar cor `#RRGGBB`/`rgba(`, `fontSize`, `fontWeight`, `letterSpacing`, `toUpperCase()` ou nome de fonte fora de `src/theme`. O painel mantém o tema verde próprio.
+- **Design (v2):** use os tokens de `docs/06-design-system.md` (`apps/mobile/src/theme`); nenhuma cor ou fonte solta. **Azul é para tocar; vermelho, laranja e verde só mostram a situação da energia, e sempre com ícone e texto.** Todo ícone tem texto visível, sem texto todo em maiúsculas, fonte Atkinson Hyperlegible (mínimo 14), alvos ≥ 48 dp e botões/campos de 56. Um teste (`apps/mobile/src/theme/regras-do-tema.test.ts`) falha se achar cor `#RRGGBB`/`rgba(`, `fontSize`, `fontWeight`, `letterSpacing`, `toUpperCase()` ou nome de fonte fora de `src/theme`. O **painel usa os mesmos tokens** (`apps/painel/src/styles/tokens.css`, único arquivo do painel com cor solta; `tests/regras-do-tema.test.ts` e `tests/contraste.test.ts`), com a marca Tá Ligado? × Equatorial Pará e **um único aviso de ambiente simulado** (S-63, S-64).
 - **Privacidade:** **não coletar CPF nem data de nascimento.** Visibilidade de dados por papel conforme RN-014. Nada de dados pessoais em logs.
 - **Segredos:** nunca versionar `.env`; manter `.env.example`.
 - **TypeScript** `strict`, ESLint e Prettier; `.editorconfig` na raiz.
@@ -88,6 +90,8 @@ ACGM (rodapé), telefones e horário reais da Ouvidoria/Central, textos finais d
 - **Socket.IO nos testes:** `socket.io-client` é simulado em `jest.setup.js`; use `src/testing/socket.ts` (`ultimoSocket().__emitir('evento', dados)`). Ao preencher o cache à mão com `setQueryData` não use `gcTime: 0` (os dados somem na hora): use `gcTime: Infinity`, que também não cria temporizador.
 - **Testes do painel com TanStack Query:** o React Query avisa os componentes em lote (`setTimeout`), então depois de `setQueryData`/evento do socket use `findBy*`/`waitFor`, nunca `getBy*` direto. O `fetch` falso responde por endereço (`tests/ajudas.tsx`) e devolve a mesma lista para qualquer filtro: se o teste depende do filtro, faça a resposta olhar a URL. O Socket.IO é simulado em `tests/setup.ts` (`tests/socket.ts` → `emitir`).
 - **`fireEvent` sem `await` derruba os testes seguintes** (RNTL v14): a promessa solta deixa o `render` seguinte em estado inválido e vários testes falham em cascata, até os triviais. Se um teste simples falha só quando roda junto com os outros, procure um `fireEvent` sem `await` antes dele. Nos mocks de mapa (`jest.setup.js`) as props importantes vão em `accessibilityLabel` como JSON, porque o nó que o RNTL devolve não traz `coordinate` nem `strokeColor`.
+- **Fotos no `FormData` (Expo SDK 58):** o `fetch` global é o `expo/fetch`, que **não aceita** `{ uri, name, type }` como arquivo (lança "Unsupported FormDataPart implementation"). Use `new File(uri)` do `expo-file-system`. Isso só aparece no aparelho: no Jest o `FormData` e o `fetch` são outros, então os testes não pegam. Erro de montagem do corpo vira `ENVIO_INVALIDO` em `services/http.ts`, não "Sem conexão".
+- **Jest do app com "Invalid hook call" em `guarda-de-rotas`:** é o cache corrompido; rode `npx jest --clearCache` (em `apps/mobile`) e use `--maxWorkers=3`.
 - **API:** `PATCH` de status usa gravação condicional ao status lido (conflito vira 422). Testes de integração só rodam em banco `*_test`.
 
 ## Ao implementar

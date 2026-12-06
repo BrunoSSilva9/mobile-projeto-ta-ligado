@@ -272,6 +272,16 @@ describe('T-03 Início (design system v2)', () => {
       expect(urlsDe('/bairros/proximo')[0]).toContain('lat=-5.371');
     });
 
+    it('manda junto o nome do bairro que veio no endereço do celular (S-62)', async () => {
+      loc.reverseGeocodeAsync.mockResolvedValue([
+        { street: 'Rua Seis', streetNumber: '12', district: 'Morada Nova', city: 'Marabá' },
+      ] as never);
+      await renderizarTela(comTudo(<InicioScreen />));
+      await screen.findByText('Sem energia');
+
+      expect(urlsDe('/bairros/proximo')[0]).toContain('bairro=Morada%20Nova');
+    });
+
     it('a situação muda em tempo real quando o painel atualiza o bairro (RF-023)', async () => {
       await renderizarTela(comTudo(<InicioScreen />));
       await screen.findByText('Sem energia');

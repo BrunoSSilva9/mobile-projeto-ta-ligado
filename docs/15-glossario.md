@@ -27,7 +27,7 @@
 | **Folha** | Subdivisão urbana típica da **Nova Marabá** (ex.: "Folha 28", "Folha 32"), usada como parte do endereço |
 | **Quadra / Lote** | Subdivisões do endereço dentro de uma folha (ex.: "Q. 2, Lote 14") |
 | **Marabá** | Município do sudeste do Pará, com núcleos urbanos: Velha Marabá, Nova Marabá, Cidade Nova, São Félix e Morada Nova |
-| **Marabá Pioneira / Velha Marabá (Orla)** | Núcleo histórico, na confluência dos rios Tocantins e Itacaiúnas. O seed usa "Marabá Pioneira"; o protótipo diz "Velha Marabá" |
+| **Marabá Pioneira / Velha Marabá (Orla)** | Núcleo histórico, na confluência dos rios Tocantins e Itacaiúnas. O seed (S-65) usa os bairros do núcleo (Centro, Francisco Coelho, Santa Rita, Santa Rosa e Vila Canaã); o protótipo diz "Velha Marabá" |
 | **VP (Via Perimetral)** | Vias principais da Nova Marabá, citadas em endereços como "Av. VP-3" |
 | **Painel comunitário** | Indicadores dos últimos 30 dias exibidos na Home (RN-017) |
 | **GPS / Geolocalização** | Coordenadas do dispositivo, obtidas com permissão do usuário; dado pessoal (LGPD) |

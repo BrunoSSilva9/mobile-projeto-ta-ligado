@@ -17,6 +17,13 @@ export type MinhasDenuncias = { itens: DenunciaResumo[]; pagina: number; total: 
 export type EntradaDoHistorico = {
   statusAnterior: StatusDaDenuncia | null;
   statusNovo: StatusDaDenuncia;
+  /**
+   * `STATUS` = mudança de status; `PREVISAO` = só a previsão de reparo mudou (S-60). Registros
+   * antigos, sem o campo, são `STATUS`.
+   */
+  evento?: 'STATUS' | 'PREVISAO';
+  /** Previsão definida neste registro; `null` num evento `PREVISAO` = previsão removida. */
+  previsaoReparo?: string | null;
   /** "Você" ou "Equatorial Pará". */
   por: string;
   justificativa?: string | null;
@@ -35,8 +42,14 @@ export type DenunciaDetalhe = {
   descricao: string | null;
   latitude: number | null;
   longitude: number | null;
+  /** Faixa de pessoas no local (RF-010), se informada. */
+  faixaPessoas?: string | null;
+  /** Sim/Não ou nula (não informada, ou apagada ao encerrar a denúncia: RN-026). */
+  necessidadeEspecial?: boolean | null;
   previsaoReparo: string | null;
   justificativa: string | null;
+  /** Fotos enviadas (RF-009): `url` é a rota autenticada da API. */
+  fotos?: { id: string; url: string }[];
   historico: EntradaDoHistorico[];
   criadoEm: string;
   atualizadoEm: string;
@@ -62,4 +75,9 @@ export function listarMinhasDenuncias(): Promise<MinhasDenuncias> {
 /** RF-014, RF-036. */
 export function obterDenuncia(id: string): Promise<DenunciaDetalhe> {
   return http.get<DenunciaDetalhe>(`/denuncias/${encodeURIComponent(id)}`);
+}
+
+/** RF-015, RN-005: o autor cancela a denúncia enquanto ela está `RECEBIDA`. Devolve o detalhe atualizado. */
+export function cancelarDenuncia(id: string): Promise<DenunciaDetalhe> {
+  return http.post<DenunciaDetalhe>(`/denuncias/${encodeURIComponent(id)}/cancelar`);
 }

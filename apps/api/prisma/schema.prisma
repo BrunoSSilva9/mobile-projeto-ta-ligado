@@ -28,6 +28,12 @@ enum StatusDenuncia {
   CANCELADA
 }
 
+/// O que um registro do histórico guarda: uma mudança de status, ou só da previsão de reparo (S-60).
+enum EventoHistorico {
+  STATUS
+  PREVISAO
+}
+
 enum FaixaPessoas {
   ATE_3
   DE_4_A_8
@@ -78,8 +84,10 @@ model Denuncia {
   latitude           Decimal?       @db.Decimal(9, 6)
   longitude          Decimal?       @db.Decimal(9, 6)
   faixaPessoas       FaixaPessoas?
-  necessidadeEspecial Boolean       @default(false)
-  detalheNecessidade String?
+  /// Só Sim/Não (S-46): `null` = não informado ou já apagado ao encerrar a denúncia (RN-026).
+  necessidadeEspecial Boolean?
+  /// Data do consentimento específico do "Sim" (LGPD, art. 11, I); apagada junto com a resposta.
+  consentimentoNecessidadeEm DateTime?
   previsaoReparo     DateTime?
   justificativa      String?
   criadoEm           DateTime       @default(now())
@@ -114,6 +122,10 @@ model HistoricoStatus {
   denunciaId     String          @db.Uuid
   statusAnterior StatusDenuncia?
   statusNovo     StatusDenuncia
+  /// `PREVISAO`: só a previsão mudou (status anterior e novo são iguais). Os registros antigos são `STATUS`.
+  evento         EventoHistorico @default(STATUS)
+  /// Previsão de reparo definida neste registro; `null` num evento `PREVISAO` = previsão removida.
+  previsaoReparo DateTime?
   alteradoPorId  String?         @db.Uuid
   papelAutor     Papel
   justificativa  String?

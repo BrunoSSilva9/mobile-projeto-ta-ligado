@@ -87,6 +87,36 @@ export const DENUNCIA_B = {
   criadoEm: new Date(Date.now() - 3 * 3_600_000).toISOString(),
 };
 
+export const INDICADORES = {
+  periodoDias: 30,
+  usuariosCadastrados: 40532,
+  denunciasRegistradas: 698,
+  emAtendimento: 107,
+  resolvidas: 591,
+  taxaResolucao: 0.85,
+};
+
+export const RESUMO_DE_BAIRROS = [
+  {
+    bairroId: 2,
+    nome: 'Nova Marabá',
+    folha: 'Folha 28',
+    emAberto: 3,
+    porTipo: { SEM_ENERGIA: 2, OSCILACAO: 1 },
+    porStatus: { RECEBIDA: 2, EM_ATENDIMENTO: 1 },
+    prioritarias: 1,
+  },
+  {
+    bairroId: 1,
+    nome: 'Cidade Nova',
+    folha: null,
+    emAberto: 1,
+    porTipo: { SEM_ENERGIA: 0, OSCILACAO: 1 },
+    porStatus: { RECEBIDA: 0, EM_ATENDIMENTO: 1 },
+    prioritarias: 0,
+  },
+];
+
 export const DETALHE = {
   id: 'd1',
   protocolo: 'TL-2026-000002',
@@ -103,7 +133,7 @@ export const DETALHE = {
   longitude: -49.12,
   faixaPessoas: 'DE_4_A_8',
   necessidadeEspecial: true,
-  detalheNecessidade: 'Idosa com inalador',
+  consentimentoNecessidadeEm: '2026-11-19T17:00:00.000Z',
   previsaoReparo: null,
   justificativa: null,
   fotos: [],
@@ -125,8 +155,12 @@ export const DETALHE = {
 type Rotas = {
   detalhe?: () => Response;
   atualizar?: (corpo: Record<string, unknown>) => Response;
+  previsao?: (corpo: Record<string, unknown>) => Response;
   denuncias?: (url: string) => Response;
   bairros?: () => Response;
+  resumoBairros?: () => Response;
+  indicadores?: () => Response;
+  resolverBairro?: (bairroId: number, corpo: Record<string, unknown>) => Response;
   login?: (corpo: unknown) => Response;
 };
 
@@ -136,6 +170,11 @@ export function simularApi(rotas: Rotas = {}) {
     if (url.includes('/auth/login')) {
       return (rotas.login ?? (() => resposta(200, SESSAO_DE_OPERADOR)))(
         init?.body ? JSON.parse(init.body) : null,
+      );
+    }
+    if (url.includes('/painel/denuncias/') && url.endsWith('/previsao')) {
+      return (rotas.previsao ?? (() => resposta(200, DETALHE)))(
+        init?.body ? JSON.parse(init.body) : {},
       );
     }
     if (url.includes('/painel/denuncias/') && url.endsWith('/status')) {
@@ -151,6 +190,19 @@ export function simularApi(rotas: Rotas = {}) {
         rotas.denuncias ??
         (() => resposta(200, { itens: [DENUNCIA_A, DENUNCIA_B], pagina: 1, total: 2 }))
       )(url);
+    }
+    if (/\/painel\/bairros\/\d+\/resolver$/.test(url)) {
+      const id = Number(/bairros\/(\d+)\/resolver/.exec(url)![1]);
+      return (rotas.resolverBairro ?? (() => resposta(200, { resolvidas: 0 })))(
+        id,
+        init?.body ? JSON.parse(init.body) : {},
+      );
+    }
+    if (url.endsWith('/painel/indicadores')) {
+      return (rotas.indicadores ?? (() => resposta(200, INDICADORES)))();
+    }
+    if (url.endsWith('/painel/bairros')) {
+      return (rotas.resumoBairros ?? (() => resposta(200, { bairros: RESUMO_DE_BAIRROS })))();
     }
     if (url.endsWith('/bairros')) {
       return (rotas.bairros ?? (() => resposta(200, { bairros: BAIRROS })))();

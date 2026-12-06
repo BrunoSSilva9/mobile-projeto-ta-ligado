@@ -77,8 +77,7 @@ const DETALHE = {
   latitude: null,
   longitude: null,
   faixaPessoas: null,
-  necessidadeEspecial: false,
-  detalheNecessidade: null,
+  necessidadeEspecial: null,
   previsaoReparo: null,
   justificativa: null,
   fotos: [],
@@ -253,11 +252,73 @@ describe('T-07 Detalhe da denúncia (RF-014, RF-024, RF-036)', () => {
     expect(await screen.findByRole('header', { name: 'TL-2026-000002' })).toBeTruthy();
   });
 
-  it('não oferece cancelar (entra na Fase 2, B-036)', async () => {
+  it('oferece cancelar só enquanto RECEBIDA (F2-1; o fluxo completo está em cancelar-denuncia.test.tsx)', async () => {
     await renderizarTela(<DetalheScreen />);
-    await screen.findByText('Rua das Flores, 10');
+    expect(await screen.findByRole('button', { name: 'Cancelar denúncia' })).toBeTruthy();
+  });
 
-    expect(screen.queryByText(/Cancelar/i)).toBeNull();
+  it('em aberto, mostra pessoas no local e a necessidade especial informada (RF-010)', async () => {
+    simularApi({
+      detalhe: () =>
+        resposta(200, { ...DETALHE, faixaPessoas: 'DE_4_A_8', necessidadeEspecial: true }),
+    });
+    await renderizarTela(<DetalheScreen />);
+
+    expect(await screen.findByText('No local')).toBeTruthy();
+    expect(screen.getByText('Pessoas no local: 4 a 8 pessoas')).toBeTruthy();
+    expect(screen.getByText('Necessidade especial: informada (com prioridade)')).toBeTruthy();
+  });
+
+  it('encerrada, não mostra a necessidade especial (ela foi apagada, RN-026)', async () => {
+    simularApi({
+      detalhe: () =>
+        resposta(200, {
+          ...DETALHE,
+          status: 'RESOLVIDA',
+          faixaPessoas: 'ATE_3',
+          necessidadeEspecial: null,
+        }),
+    });
+    await renderizarTela(<DetalheScreen />);
+
+    expect(await screen.findByText('Pessoas no local: 1 a 3 pessoas')).toBeTruthy();
+    expect(screen.queryByText(/Necessidade especial/)).toBeNull();
+  });
+
+  it('sem pessoas nem resposta, não mostra o cartão "No local"', async () => {
+    await renderizarTela(<DetalheScreen />);
+
+    await screen.findByText('Rua das Flores, 10');
+    expect(screen.queryByText('No local')).toBeNull();
+  });
+
+  it('mostra as fotos, cada uma pedida à rota autenticada com o token da sessão (RNF-015)', async () => {
+    simularApi({
+      detalhe: () =>
+        resposta(200, {
+          ...DETALHE,
+          fotos: [
+            { id: 'f1', url: '/api/v1/denuncias/d1/fotos/f1' },
+            { id: 'f2', url: '/api/v1/denuncias/d1/fotos/f2' },
+          ],
+        }),
+    });
+    await renderizarTela(<DetalheScreen />);
+
+    expect(await screen.findByRole('header', { name: 'Fotos (2)' })).toBeTruthy();
+    const primeira = screen.getByLabelText('Foto 1 de 2');
+    expect(screen.getByLabelText('Foto 2 de 2')).toBeTruthy();
+    expect(primeira.props.source.uri).toMatch(/\/api\/v1\/denuncias\/d1\/fotos\/f1$/);
+    expect(primeira.props.source.headers).toEqual({
+      Authorization: `Bearer ${SESSAO_DE_CIDADAO.token}`,
+    });
+  });
+
+  it('sem fotos, não mostra o cartão de fotos', async () => {
+    await renderizarTela(<DetalheScreen />);
+
+    await screen.findByText('Rua das Flores, 10');
+    expect(screen.queryByText(/^Fotos \(/)).toBeNull();
   });
 
   it('mostra a previsão de reparo enquanto a denúncia está em aberto', async () => {
@@ -358,6 +419,105 @@ describe('T-07 Detalhe da denúncia (RF-014, RF-024, RF-036)', () => {
     expect(screen.queryByLabelText('Status: Recebida')).toBeNull();
     expect(screen.getByText('Previsão de reparo')).toBeTruthy();
     expect(screen.getByText('Equatorial Pará · 19/11/2026 às 14:10')).toBeTruthy();
+    expect(mockFetch.mock.calls.length).toBe(chamadas);
+  });
+
+  it('o histórico mostra a previsão definida e a removida, com ícone e texto (S-60)', async () => {
+    simularApi({
+      detalhe: () =>
+        resposta(200, {
+          ...DETALHE,
+          status: 'EM_ATENDIMENTO',
+          previsaoReparo: null,
+          historico: [
+            ...DETALHE.historico,
+            {
+              statusAnterior: 'RECEBIDA',
+              statusNovo: 'EM_ATENDIMENTO',
+              evento: 'STATUS',
+              previsaoReparo: '2026-11-19T20:00:00.000Z',
+              por: 'Equatorial Pará',
+              justificativa: null,
+              criadoEm: '2026-11-19T17:10:00.000Z',
+            },
+            {
+              statusAnterior: 'EM_ATENDIMENTO',
+              statusNovo: 'EM_ATENDIMENTO',
+              evento: 'PREVISAO',
+              previsaoReparo: '2026-11-19T22:00:00.000Z',
+              por: 'Equatorial Pará',
+              justificativa: null,
+              criadoEm: '2026-11-19T18:00:00.000Z',
+            },
+            {
+              statusAnterior: 'EM_ATENDIMENTO',
+              statusNovo: 'EM_ATENDIMENTO',
+              evento: 'PREVISAO',
+              previsaoReparo: null,
+              por: 'Equatorial Pará',
+              justificativa: null,
+              criadoEm: '2026-11-19T19:00:00.000Z',
+            },
+          ],
+        }),
+    });
+    await renderizarTela(<DetalheScreen />);
+
+    expect(
+      await screen.findByLabelText(
+        'Previsão de reparo: 19/11/2026 às 19:00, por Equatorial Pará, em 19/11/2026 às 15:00',
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByLabelText(
+        'Previsão de reparo removida, por Equatorial Pará, em 19/11/2026 às 16:00',
+      ),
+    ).toBeTruthy();
+    // A previsão que veio junto com "Em atendimento" aparece na própria entrada do status.
+    expect(screen.getByLabelText(/^Em atendimento, por Equatorial Pará/)).toBeTruthy();
+    expect(screen.getByText('Previsão de reparo: 19/11/2026 às 17:00')).toBeTruthy();
+  });
+
+  it('em tempo real: a operadora troca e remove a previsão e o histórico e o cartão acompanham, sem recarregar', async () => {
+    await renderizarTela(comTempoReal(<DetalheScreen />));
+    await screen.findByText('Rua das Flores, 10');
+    await act(async () => ultimoSocket()!.__emitir('denuncia:status-atualizado', evento()));
+    await screen.findByLabelText('Status: Em atendimento');
+    const chamadas = mockFetch.mock.calls.length;
+
+    await act(async () =>
+      ultimoSocket()!.__emitir(
+        'denuncia:status-atualizado',
+        evento({
+          statusAnterior: 'EM_ATENDIMENTO',
+          status: 'EM_ATENDIMENTO',
+          previsaoReparo: '2026-11-19T22:00:00.000Z',
+          alteradoEm: '2026-11-19T17:20:00.000Z',
+        }),
+      ),
+    );
+
+    expect(await screen.findByText('19/11/2026 às 19:00')).toBeTruthy(); // cartão da previsão
+    expect(
+      screen.getByLabelText(/^Previsão de reparo: 19\/11\/2026 às 19:00, por Equatorial Pará/),
+    ).toBeTruthy();
+
+    await act(async () =>
+      ultimoSocket()!.__emitir(
+        'denuncia:status-atualizado',
+        evento({
+          statusAnterior: 'EM_ATENDIMENTO',
+          status: 'EM_ATENDIMENTO',
+          previsaoReparo: null,
+          alteradoEm: '2026-11-19T17:30:00.000Z',
+        }),
+      ),
+    );
+
+    expect(
+      await screen.findByLabelText(/^Previsão de reparo removida, por Equatorial Pará/),
+    ).toBeTruthy();
+    expect(screen.queryByText('Previsão de reparo')).toBeNull(); // o cartão some sem previsão
     expect(mockFetch.mock.calls.length).toBe(chamadas);
   });
 

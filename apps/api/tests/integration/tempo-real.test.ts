@@ -191,7 +191,7 @@ describe('denuncia:criada e eventos públicos (RF-024, RF-027)', () => {
       latitude: -5.3712,
       longitude: -49.1231,
       necessidadeEspecial: true,
-      detalheNecessidade: 'Aparelho de oxigênio',
+      consentimentoNecessidade: true,
     });
     expect(res.status).toBe(201);
     await aguardar(() => doTipo(painel, EVENTOS.denunciaCriada).length > 0);
@@ -251,7 +251,7 @@ describe('denuncia:criada e eventos públicos (RF-024, RF-027)', () => {
       cep: '68500-000',
       pontoReferencia: 'Perto da rotatória',
       necessidadeEspecial: true,
-      detalheNecessidade: 'Aparelho de oxigênio',
+      consentimentoNecessidade: true,
       faixaPessoas: 'DE_4_A_8',
     });
     await aguardar(() => doTipo(app1, EVENTOS.ocorrenciaAtualizada).length > 0);
@@ -463,6 +463,36 @@ describe('denuncia:status-atualizado (RF-024)', () => {
     });
   });
 
+  it('o autor cancela pelo app: o painel recebe a mudança e o bairro volta a NORMAL (RF-015)', async () => {
+    const { id, maria, painel, app1, app2 } = await cenario();
+
+    const res = await request(servidor.url)
+      .post(`/api/v1/denuncias/${id}/cancelar`)
+      .set('Authorization', `Bearer ${maria.token}`);
+    expect(res.status).toBe(200);
+
+    await aguardar(() => doTipo(painel, EVENTOS.statusAtualizado).length > 0);
+    await aguardar(() => doTipo(app2, EVENTOS.bairroStatusAtualizado).length > 0);
+    await aguardar(() => doTipo(app1, EVENTOS.statusAtualizado).length > 0);
+
+    expect(doTipo(painel, EVENTOS.statusAtualizado)[0]).toMatchObject({
+      id,
+      statusAnterior: 'RECEBIDA',
+      status: 'CANCELADA',
+    });
+    expect(doTipo(app2, EVENTOS.bairroStatusAtualizado)[0]).toMatchObject({
+      status: 'NORMAL',
+      emAberto: 0,
+    });
+    // Cancelada sai da lista pública: o evento público avisa os cidadãos para atualizar.
+    expect(doTipo(app2, EVENTOS.ocorrenciaAtualizada)[0]).toMatchObject({
+      id,
+      status: 'CANCELADA',
+    });
+    // O evento privado só vai ao autor: outro cidadão não recebe.
+    expect(doTipo(app2, EVENTOS.statusAtualizado)).toHaveLength(0);
+  });
+
   it('se a conta do autor foi excluída, o painel ainda recebe e nada quebra', async () => {
     const { id, maria, painel } = await cenario();
     await prisma.usuario.delete({ where: { id: maria.id } }); // a denúncia fica anonimizada (autorId nulo)
@@ -474,6 +504,53 @@ describe('denuncia:status-atualizado (RF-024)', () => {
       id,
       status: 'EM_ATENDIMENTO',
     });
+  });
+});
+
+describe('exclusão de conta e conexões abertas (S-50)', () => {
+  const excluirConta = (token: string) =>
+    request(servidor.url)
+      .delete('/api/v1/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ senha: 'senha-do-cidadao' });
+
+  it('as conexões da conta excluída são derrubadas (todas as do mesmo usuário)', async () => {
+    const maria = await registrarCidadao(servidor.app);
+    const joao = await registrarCidadao(servidor.app);
+    const celular = await servidor.conectar(maria.token);
+    const tablet = await servidor.conectar(maria.token);
+    const deJoao = await servidor.conectar(joao.token);
+
+    expect((await excluirConta(maria.token)).status).toBe(204);
+
+    await aguardar(() => !celular.connected && !tablet.connected);
+    expect(celular.connected).toBe(false);
+    expect(tablet.connected).toBe(false);
+    expect(deJoao.connected).toBe(true); // a de outra pessoa continua
+  });
+
+  it('e não dá para reconectar com o token antigo', async () => {
+    const maria = await registrarCidadao(servidor.app);
+    await servidor.conectar(maria.token);
+    await excluirConta(maria.token);
+
+    await expect(servidor.conectar(maria.token)).rejects.toMatchObject({
+      message: 'NAO_AUTENTICADO',
+    });
+  });
+
+  it('com a senha errada, a conexão continua aberta', async () => {
+    const maria = await registrarCidadao(servidor.app);
+    const celular = await servidor.conectar(maria.token);
+
+    const res = await request(servidor.url)
+      .delete('/api/v1/me')
+      .set('Authorization', `Bearer ${maria.token}`)
+      .send({ senha: 'senha-errada-123' });
+
+    expect(res.status).toBe(403);
+    await pausa(150);
+    expect(celular.connected).toBe(true);
   });
 });
 

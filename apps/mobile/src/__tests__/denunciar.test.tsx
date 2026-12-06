@@ -1,10 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Location from 'expo-location';
-import { AccessibilityInfo, BackHandler, StyleSheet } from 'react-native';
+import * as ImageManipulator from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
+import { AccessibilityInfo, BackHandler, Linking, StyleSheet } from 'react-native';
 
 import DenunciarScreen from '@/app/(app)/denunciar';
 import { chaveDoRascunho } from '@/features/denuncia/rascunho';
+import { PERGUNTA_DA_NECESSIDADE, TEXTO_DO_CONSENTIMENTO } from '@/features/denuncia/schemas';
 import { queryClient } from '@/services/query-client';
 import { useSessao } from '@/store/session';
 import { colors } from '@/theme';
@@ -38,6 +41,16 @@ jest.mock('expo-location', () => ({
   reverseGeocodeAsync: jest.fn(),
 }));
 
+jest.mock('expo-image-manipulator', () => ({
+  manipulateAsync: jest.fn(),
+  SaveFormat: { JPEG: 'jpeg', PNG: 'png' },
+}));
+jest.mock('expo-image-picker', () => ({
+  requestCameraPermissionsAsync: jest.fn(),
+  launchCameraAsync: jest.fn(),
+  launchImageLibraryAsync: jest.fn(),
+}));
+
 jest.mock('@/services/armazenamento', () => {
   const { armazenamentoEmMemoria } = jest.requireActual('@/testing/ajudas');
   return {
@@ -51,6 +64,10 @@ jest.mock('@/services/armazenamento', () => {
 
 const loc = Location as jest.Mocked<typeof Location>;
 const mockFetch = jest.fn();
+const manipular = ImageManipulator.manipulateAsync as jest.Mock;
+const permissaoDaCamera = ImagePicker.requestCameraPermissionsAsync as jest.Mock;
+const camera = ImagePicker.launchCameraAsync as jest.Mock;
+const galeria = ImagePicker.launchImageLibraryAsync as jest.Mock;
 const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
 
 const BAIRROS = [
@@ -174,6 +191,8 @@ beforeEach(async () => {
   await useSessao.getState().entrar(SESSAO_DE_CIDADAO);
   simularApi();
   simularGps('ok');
+  permissaoDaCamera.mockResolvedValue({ granted: true, canAskAgain: true });
+  manipular.mockImplementation(async (uri: string) => ({ uri: `${uri}.jpg` }));
 });
 
 describe('Passo 1 · "O que está acontecendo?"', () => {
@@ -359,6 +378,7 @@ describe('Passo 2 · "Onde está faltando energia?" (GPS, RN-012, RN-025)', () =
       JSON.stringify({ tipo: 'SEM_ENERGIA', bairroId: 1, logradouro: 'Rua do Rascunho' }),
     );
     await renderizarTela(<DenunciarScreen />);
+    await fireEvent.press(cartaoSemEnergia()); // o tipo não vem do rascunho
     await tocar('Continuar');
     await screen.findByText('Achamos pela localização do celular');
     await waitFor(() => expect(mockFetch).toHaveBeenCalled());
@@ -558,6 +578,381 @@ describe('Passo 3 · "Quer contar mais alguma coisa?"', () => {
   });
 });
 
+describe('Passo 3: pessoas no local e necessidade especial (RF-010, RN-015, S-46, S-48)', () => {
+  const chip = (rotulo: string) => screen.getByRole('radio', { name: rotulo });
+  const sim = () => screen.getByRole('radio', { name: /^Sim\./ });
+  const nao = () => screen.getByRole('radio', { name: /^Não\./ });
+  const consentimento = () => screen.getByRole('checkbox', { name: TEXTO_DO_CONSENTIMENTO });
+
+  it('mostra as 4 faixas e a pergunta de Sim/Não, sem o consentimento ainda', async () => {
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+
+    expect(screen.getByText('Quantas pessoas estão no local? (opcional)')).toBeTruthy();
+    for (const rotulo of ['1 a 3', '4 a 8', '9 a 20', 'Rua toda']) {
+      expect(chip(rotulo).props.accessibilityState).toMatchObject({ selected: false });
+    }
+    expect(screen.getByText(PERGUNTA_DA_NECESSIDADE)).toBeTruthy();
+    expect(sim()).toBeTruthy();
+    expect(nao()).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: TEXTO_DO_CONSENTIMENTO })).toBeNull();
+    // Sem texto livre de saúde (S-46).
+    expect(screen.queryByLabelText(/Detalhe a situação/i)).toBeNull();
+  });
+
+  it('escolher uma faixa marca o chip e aparece no resumo; tocar de novo desmarca', async () => {
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+
+    await fireEvent.press(chip('4 a 8'));
+    expect(chip('4 a 8').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByText('Pessoas no local: 4 a 8 pessoas')).toBeTruthy();
+
+    await fireEvent.press(chip('4 a 8'));
+    expect(chip('4 a 8').props.accessibilityState).toMatchObject({ selected: false });
+    expect(screen.queryByText(/Pessoas no local:/)).toBeNull();
+  });
+
+  it('"Sim" abre o consentimento específico; sem marcar, o resumo avisa que não será enviada', async () => {
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+
+    await fireEvent.press(sim());
+
+    expect(consentimento().props.accessibilityState).toMatchObject({ checked: false });
+    expect(screen.getByText(/Ela só vai para a Equatorial se você autorizar/)).toBeTruthy();
+    expect(screen.getByText(/Sem a sua autorização, a resposta não é enviada/)).toBeTruthy();
+    expect(
+      screen.getByText('Necessidade especial: não será enviada (falta a sua autorização)'),
+    ).toBeTruthy();
+
+    await fireEvent.press(consentimento());
+
+    expect(consentimento().props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByText('Necessidade especial: sim (com a sua autorização)')).toBeTruthy();
+    expect(screen.queryByText(/Sem a sua autorização, a resposta não é enviada/)).toBeNull();
+  });
+
+  it('"Não" não pede consentimento e aparece no resumo', async () => {
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+
+    await fireEvent.press(nao());
+
+    expect(screen.queryByRole('checkbox', { name: TEXTO_DO_CONSENTIMENTO })).toBeNull();
+    expect(screen.getByText('Necessidade especial: não')).toBeTruthy();
+  });
+
+  it('envia pessoas e o "Sim" com o consentimento', async () => {
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+    await fireEvent.press(chip('Rua toda'));
+    await fireEvent.press(sim());
+    await fireEvent.press(consentimento());
+
+    await enviar();
+
+    await waitFor(() => expect(corposEnviados()).toHaveLength(1));
+    expect(corposEnviados()[0]).toMatchObject({
+      faixaPessoas: 'RUA_TODA',
+      necessidadeEspecial: true,
+      consentimentoNecessidade: true,
+    });
+  });
+
+  it('"Sim" sem o consentimento: a denúncia vai, mas sem nada sobre a necessidade', async () => {
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+    await fireEvent.press(sim());
+
+    await enviar();
+
+    await waitFor(() => expect(corposEnviados()).toHaveLength(1));
+    expect(corposEnviados()[0]).not.toHaveProperty('necessidadeEspecial');
+    expect(corposEnviados()[0]).not.toHaveProperty('consentimentoNecessidade');
+  });
+
+  it('"Não": envia só a resposta', async () => {
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+    await fireEvent.press(nao());
+
+    await enviar();
+
+    await waitFor(() => expect(corposEnviados()).toHaveLength(1));
+    expect(corposEnviados()[0]).toMatchObject({ necessidadeEspecial: false });
+    expect(corposEnviados()[0]).not.toHaveProperty('consentimentoNecessidade');
+  });
+
+  it('trocar "Sim" por "Não" esconde o consentimento e não envia nada sensível', async () => {
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+    await fireEvent.press(sim());
+    await fireEvent.press(consentimento());
+    await fireEvent.press(nao());
+
+    expect(screen.queryByRole('checkbox', { name: TEXTO_DO_CONSENTIMENTO })).toBeNull();
+    await enviar();
+
+    await waitFor(() => expect(corposEnviados()).toHaveLength(1));
+    expect(corposEnviados()[0]).toMatchObject({ necessidadeEspecial: false });
+    expect(corposEnviados()[0]).not.toHaveProperty('consentimentoNecessidade');
+  });
+
+  it('o rascunho guarda a faixa de pessoas, mas nunca a necessidade nem o consentimento (S-56)', async () => {
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+    await fireEvent.press(chip('9 a 20'));
+    await fireEvent.press(sim());
+    await fireEvent.press(consentimento());
+
+    await waitFor(async () =>
+      expect(JSON.parse((await AsyncStorage.getItem(chaveDoRascunho('u1'))) ?? '{}')).toMatchObject(
+        { faixaPessoas: 'DE_9_A_20' },
+      ),
+    );
+    const bruto = (await AsyncStorage.getItem(chaveDoRascunho('u1')))!;
+    expect(bruto).not.toMatch(/necessidade|consentimento/i);
+  });
+
+  it('erro do servidor no consentimento aparece no passo 3, na caixa', async () => {
+    simularApi({
+      criar: () =>
+        resposta(
+          400,
+          erroDaApi('VALIDACAO_ERRO', 'Dados inválidos.', {
+            detalhes: [{ campo: 'consentimentoNecessidade', mensagem: 'Autorize o envio.' }],
+          }),
+        ),
+    });
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+    await fireEvent.press(sim());
+    await fireEvent.press(consentimento());
+
+    await enviar();
+
+    expect(await screen.findByText('Autorize o envio.')).toBeTruthy();
+    expect(screen.getByRole('header', { name: TITULO_3 })).toBeTruthy();
+  });
+});
+
+describe('Passo 3: fotos (RF-009, RN-013, S-49, S-56, S-58)', () => {
+  const foto = (n: number) => ({ uri: `file:///foto-${n}.heic`, width: 4000, height: 3000 });
+  const tirar = () => tocar('Tirar foto');
+  const escolher = () => tocar('Escolher da galeria');
+  const envios = () =>
+    mockFetch.mock.calls.filter(
+      ([url, init]) => String(url).endsWith('/denuncias') && init?.method === 'POST',
+    );
+
+  it('mostra "0 de 3 fotos" e os dois botões com texto, sem miniaturas', async () => {
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+
+    expect(screen.getByText('Fotos (opcional)')).toBeTruthy();
+    expect(screen.getByText('0 de 3 fotos')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Tirar foto' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Escolher da galeria' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Remover foto/ })).toBeNull();
+  });
+
+  it('a permissão da câmera só é pedida ao tocar em "Tirar foto", e não ao abrir a tela', async () => {
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+    expect(permissaoDaCamera).not.toHaveBeenCalled();
+
+    camera.mockResolvedValue({ canceled: true, assets: null });
+    await tirar();
+
+    expect(permissaoDaCamera).toHaveBeenCalledTimes(1);
+  });
+
+  it('tirar uma foto: converte para JPEG reduzido, mostra a miniatura e "1 de 3 fotos"', async () => {
+    camera.mockResolvedValue({ canceled: false, assets: [foto(1)] });
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+
+    await tirar();
+
+    expect(await screen.findByText('1 de 3 fotos')).toBeTruthy();
+    expect(screen.getByLabelText('Foto 1 de 1')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remover foto 1' })).toBeTruthy();
+    expect(manipular).toHaveBeenCalledWith(
+      'file:///foto-1.heic',
+      [{ resize: { width: 1600 } }],
+      expect.objectContaining({ compress: 0.7, format: 'jpeg' }),
+    );
+    expect(screen.getByText('Fotos: 1 anexada')).toBeTruthy(); // no resumo
+  });
+
+  it('da galeria: pede só as que ainda cabem', async () => {
+    camera.mockResolvedValue({ canceled: false, assets: [foto(1)] });
+    galeria.mockResolvedValue({ canceled: false, assets: [foto(2), foto(3)] });
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+    await tirar();
+    await screen.findByText('1 de 3 fotos');
+
+    await escolher();
+
+    expect(galeria).toHaveBeenCalledWith(expect.objectContaining({ selectionLimit: 2 }));
+    expect(await screen.findByText('3 de 3 fotos')).toBeTruthy();
+  });
+
+  it('com 3 fotos, os dois botões ficam desativados e o motivo aparece escrito', async () => {
+    galeria.mockResolvedValue({ canceled: false, assets: [foto(1), foto(2), foto(3)] });
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+
+    await escolher();
+    await screen.findByText('3 de 3 fotos');
+
+    expect(
+      screen.getByRole('button', { name: 'Tirar foto' }).props.accessibilityState,
+    ).toMatchObject({ disabled: true });
+    expect(
+      screen.getByRole('button', { name: 'Escolher da galeria' }).props.accessibilityState,
+    ).toMatchObject({ disabled: true });
+    expect(screen.getByText(/Você já escolheu as 3 fotos\. Remova uma para trocar\./)).toBeTruthy();
+  });
+
+  it('"Remover foto N" (botão com texto) tira a foto e libera os botões', async () => {
+    galeria.mockResolvedValue({ canceled: false, assets: [foto(1), foto(2), foto(3)] });
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+    await escolher();
+    await screen.findByText('3 de 3 fotos');
+
+    await tocar('Remover foto 2');
+
+    expect(await screen.findByText('2 de 3 fotos')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Remover foto/ })).toHaveLength(2);
+    expect(
+      screen.getByRole('button', { name: 'Tirar foto' }).props.accessibilityState,
+    ).toMatchObject({ disabled: false });
+  });
+
+  it('permissão da câmera negada: explica e continua dando para escolher da galeria', async () => {
+    permissaoDaCamera.mockResolvedValue({ granted: false, canAskAgain: true });
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+
+    await tirar();
+
+    expect(
+      await screen.findByText(/Sem a permissão da câmera não dá para tirar a foto/),
+    ).toBeTruthy();
+    expect(camera).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Escolher da galeria' })).toBeTruthy();
+  });
+
+  it('câmera bloqueada de vez: oferece "Abrir configurações"', async () => {
+    permissaoDaCamera.mockResolvedValue({ granted: false, canAskAgain: false });
+    const abrir = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+
+    await tirar();
+    await tocar('Abrir configurações');
+
+    expect(await screen.findByText(/A câmera está bloqueada para este aplicativo/)).toBeTruthy();
+    expect(abrir).toHaveBeenCalledTimes(1);
+    abrir.mockRestore();
+  });
+
+  it('falha ao preparar a foto: mostra o erro e não anexa nada', async () => {
+    camera.mockResolvedValue({ canceled: false, assets: [foto(1)] });
+    manipular.mockRejectedValue(new Error('sem memória'));
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+
+    await tirar();
+
+    expect(await screen.findByText(/Não foi possível preparar a foto/)).toBeTruthy();
+    expect(screen.getByText('0 de 3 fotos')).toBeTruthy();
+  });
+
+  it('com fotos, o envio é multipart (FormData) e a denúncia vai para a tela de sucesso', async () => {
+    camera.mockResolvedValue({ canceled: false, assets: [foto(1)] });
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+    await tirar();
+    await screen.findByText('1 de 3 fotos');
+
+    await enviar();
+
+    await waitFor(() => expect(envios()).toHaveLength(1));
+    const [, init] = envios()[0]!;
+    expect(init.body).toBeInstanceOf(FormData);
+    expect(init.headers['Content-Type']).toBeUndefined(); // o fetch põe o boundary
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled());
+  });
+
+  it('sem fotos, o envio continua em JSON', async () => {
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+
+    await enviar();
+
+    await waitFor(() => expect(envios()).toHaveLength(1));
+    const [, init] = envios()[0]!;
+    expect(typeof init.body).toBe('string');
+    expect(init.headers['Content-Type']).toBe('application/json');
+  });
+
+  it('as fotos nunca vão para o rascunho (S-56)', async () => {
+    camera.mockResolvedValue({ canceled: false, assets: [foto(1)] });
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+    await digitar('Descreva o que aconteceu (opcional)', 'sem luz');
+    await tirar();
+    await screen.findByText('1 de 3 fotos');
+
+    await waitFor(async () =>
+      expect(JSON.parse((await AsyncStorage.getItem(chaveDoRascunho('u1'))) ?? '{}')).toMatchObject(
+        { descricao: 'sem luz' },
+      ),
+    );
+    const bruto = (await AsyncStorage.getItem(chaveDoRascunho('u1')))!;
+    expect(bruto).not.toMatch(/foto|file:|uri|\.jpg/i);
+  });
+
+  it('erro de rede ao enviar: as fotos continuam anexadas para tentar de novo', async () => {
+    simularApi({
+      criar: () => {
+        throw new TypeError('Network request failed');
+      },
+    });
+    camera.mockResolvedValue({ canceled: false, assets: [foto(1)] });
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+    await tirar();
+    await screen.findByText('1 de 3 fotos');
+
+    await enviar();
+
+    expect(await screen.findByText(/Sem conexão/)).toBeTruthy();
+    expect(screen.getByText('1 de 3 fotos')).toBeTruthy();
+  });
+
+  it('413/415 do servidor aparece como mensagem e as fotos continuam', async () => {
+    simularApi({
+      criar: () => resposta(415, erroDaApi('ARQUIVO_INVALIDO', 'A foto 1 precisa ser um JPEG.')),
+    });
+    camera.mockResolvedValue({ canceled: false, assets: [foto(1)] });
+    await renderizarTela(<DenunciarScreen />);
+    await irAtePasso3ComGps();
+    await tirar();
+    await screen.findByText('1 de 3 fotos');
+
+    await enviar();
+
+    expect(await screen.findByText('A foto 1 precisa ser um JPEG.')).toBeTruthy();
+    expect(screen.getByText('1 de 3 fotos')).toBeTruthy();
+  });
+});
+
 describe('Envio (RF-007, RF-012)', () => {
   it('envia o corpo certo, limpa o rascunho e vai para a tela de sucesso com o protocolo', async () => {
     await renderizarTela(<DenunciarScreen />);
@@ -723,11 +1118,9 @@ describe('Envio (RF-007, RF-012)', () => {
     expect(screen.getByRole('header', { name: TITULO_3 })).toBeTruthy();
     expect(screen.getByText('Rua A, 1')).toBeTruthy();
     expect(mockReplace).not.toHaveBeenCalled();
-    expect(JSON.parse((await AsyncStorage.getItem(chaveDoRascunho('u1')))!)).toMatchObject({
-      tipo: 'SEM_ENERGIA',
-      bairroId: 1,
-      logradouro: 'Rua A, 1',
-    });
+    const salvo = JSON.parse((await AsyncStorage.getItem(chaveDoRascunho('u1')))!);
+    expect(salvo).toMatchObject({ bairroId: 1, logradouro: 'Rua A, 1' });
+    expect(salvo).not.toHaveProperty('tipo'); // o tipo nunca vai para o rascunho
   });
 
   it('depois do erro de rede, tentar de novo funciona sem redigitar', async () => {
@@ -753,7 +1146,7 @@ describe('Envio (RF-007, RF-012)', () => {
 });
 
 describe('Rascunho (RNF-008)', () => {
-  it('restaura o rascunho salvo: abre no passo 1 com tudo preenchido', async () => {
+  it('restaura o rascunho salvo: abre no passo 1 SEM tipo escolhido e com o resto preenchido', async () => {
     simularGps('negada');
     await AsyncStorage.setItem(
       chaveDoRascunho('u1'),
@@ -768,10 +1161,12 @@ describe('Rascunho (RNF-008)', () => {
     await renderizarTela(<DenunciarScreen />);
 
     expect(screen.getByRole('header', { name: TITULO_1 })).toBeTruthy();
-    await waitFor(() =>
-      expect(cartaoOscilando().props.accessibilityState).toMatchObject({ checked: true }),
-    );
+    // Mesmo com um tipo num rascunho antigo, nenhuma opção vem marcada.
+    await screen.findByRole('button', { name: 'Escolha uma opção para continuar' });
+    expect(cartaoOscilando().props.accessibilityState).toMatchObject({ checked: false });
+    expect(cartaoSemEnergia().props.accessibilityState).toMatchObject({ checked: false });
 
+    await fireEvent.press(cartaoOscilando());
     await tocar('Continuar');
     expect(await screen.findByText('Rua do Rascunho')).toBeTruthy();
     expect(await screen.findByText('Nova Marabá (Folha 28), Marabá')).toBeTruthy();
@@ -794,10 +1189,11 @@ describe('Rascunho (RNF-008)', () => {
       expect(JSON.parse((await AsyncStorage.getItem(chaveDoRascunho('u1'))) ?? '{}')).toMatchObject(
         {
           logradouro: 'Rua Salva',
-          tipo: 'OSCILACAO',
         },
       ),
     );
+    const salvo = JSON.parse((await AsyncStorage.getItem(chaveDoRascunho('u1'))) ?? '{}');
+    expect(salvo).not.toHaveProperty('tipo');
   });
 
   it('abrir a tela sem rascunho não grava nada', async () => {
@@ -806,7 +1202,7 @@ describe('Rascunho (RNF-008)', () => {
     await irParaPasso2();
     await screen.findByText(/A localização do celular está desativada/);
 
-    // Só o tipo escolhido foi gravado; nenhum campo de texto aparece vazio no rascunho.
+    // O tipo não vai para o rascunho e nenhum campo de texto aparece vazio nele.
     const salvo = JSON.parse((await AsyncStorage.getItem(chaveDoRascunho('u1'))) ?? '{}');
     expect(salvo).not.toHaveProperty('logradouro');
   });

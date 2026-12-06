@@ -6,7 +6,7 @@ export type DetalheDeErro = { campo?: string; mensagem: string };
  *
  * Códigos do servidor (docs/10-api.md): VALIDACAO_ERRO, NAO_AUTENTICADO, CREDENCIAIS_INVALIDAS,
  * SEM_PERMISSAO, NAO_ENCONTRADO, EMAIL_JA_CADASTRADO, DENUNCIA_EM_ABERTO, TRANSICAO_INVALIDA,
- * MUITAS_REQUISICOES, ERRO_INTERNO. Códigos criados no app: SEM_CONEXAO e TEMPO_ESGOTADO.
+ * MUITAS_REQUISICOES, ERRO_INTERNO. Códigos criados no app: SEM_CONEXAO, TEMPO_ESGOTADO e ENVIO_INVALIDO.
  */
 export class ErroDeApi extends Error {
   constructor(
@@ -30,6 +30,7 @@ export class ErroDeApi extends Error {
 export const MENSAGENS = {
   semConexao: 'Sem conexão. Verifique sua internet e tente de novo.',
   tempoEsgotado: 'A conexão demorou demais. Tente novamente.',
+  envioInvalido: 'Não foi possível preparar o envio. Tente de novo; se continuar, avise o suporte.',
   erroDoServidor: 'Algo deu errado do nosso lado. Tente novamente em instantes.',
   erroGenerico: 'Não foi possível concluir a operação. Tente novamente.',
 } as const;
@@ -43,9 +44,14 @@ export type OpcoesDoHttp = {
   aoNaoAutenticado: () => void;
   /** Padrão: 15 s (docs/13, RNF-007). */
   timeoutMs?: number;
+  /** Tempo limite dos envios com arquivos (fotos), que demoram mais. Padrão: 60 s. */
+  timeoutDeArquivosMs?: number;
   /** Troca o `fetch` (testes). */
   fetchImpl?: typeof fetch;
 };
+
+/** Mensagens do `expo/fetch` quando ele não consegue montar o corpo (nunca é problema de rede). */
+const ERRO_DE_CORPO = /Unsupported (FormDataPart|FormData|BodyInit)/i;
 
 type Metodo = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
@@ -71,7 +77,14 @@ function erroDaResposta(status: number, corpo: unknown): ErroDeApi {
 
 /** Cliente HTTP da API: token, tempo limite de 15 s e erros normalizados. */
 export function criarHttp(opcoes: OpcoesDoHttp) {
-  const { baseUrl, obterToken, aoNaoAutenticado, timeoutMs = 15_000, fetchImpl } = opcoes;
+  const {
+    baseUrl,
+    obterToken,
+    aoNaoAutenticado,
+    timeoutMs = 15_000,
+    timeoutDeArquivosMs = 60_000,
+    fetchImpl,
+  } = opcoes;
   const raiz = `${baseUrl.replace(/\/+$/, '')}/api/v1`;
 
   async function requisitar<T>(
@@ -89,8 +102,14 @@ export function criarHttp(opcoes: OpcoesDoHttp) {
       : '';
     const url = `${raiz}${caminho}${parametros ? `?${parametros}` : ''}`;
 
+    // `FormData` (envio com fotos): o `Content-Type` NÃO é definido à mão, para o fetch incluir o
+    // `boundary` do multipart sozinho.
+    const ehFormulario = typeof FormData !== 'undefined' && corpo instanceof FormData;
     const controle = new AbortController();
-    const relogio = setTimeout(() => controle.abort(), timeoutMs);
+    const relogio = setTimeout(
+      () => controle.abort(),
+      ehFormulario ? timeoutDeArquivosMs : timeoutMs,
+    );
 
     let resposta: Response;
     try {
@@ -98,15 +117,26 @@ export function criarHttp(opcoes: OpcoesDoHttp) {
         method: metodo,
         headers: {
           Accept: 'application/json',
-          ...(corpo !== undefined ? { 'Content-Type': 'application/json' } : {}),
+          ...(corpo !== undefined && !ehFormulario ? { 'Content-Type': 'application/json' } : {}),
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: corpo !== undefined ? JSON.stringify(corpo) : undefined,
+        body:
+          corpo === undefined
+            ? undefined
+            : ehFormulario
+              ? (corpo as FormData)
+              : JSON.stringify(corpo),
         signal: controle.signal,
       });
     } catch (erro) {
       if (controle.signal.aborted || (erro as { name?: string })?.name === 'AbortError') {
         throw new ErroDeApi('TEMPO_ESGOTADO', MENSAGENS.tempoEsgotado, 0);
+      }
+      // O corpo que o `fetch` não sabe montar (ex.: foto no formato errado) não é falta de rede:
+      // dizer "Sem conexão" esconderia o defeito. O erro de rede de verdade segue como antes.
+      if (erro instanceof Error && ERRO_DE_CORPO.test(erro.message)) {
+        console.warn('Corpo da requisição recusado pelo fetch:', erro.message);
+        throw new ErroDeApi('ENVIO_INVALIDO', MENSAGENS.envioInvalido, 0);
       }
       throw new ErroDeApi('SEM_CONEXAO', MENSAGENS.semConexao, 0);
     } finally {
@@ -134,7 +164,8 @@ export function criarHttp(opcoes: OpcoesDoHttp) {
       requisitar<T>('GET', caminho, undefined, consulta),
     post: <T>(caminho: string, corpo?: unknown) => requisitar<T>('POST', caminho, corpo ?? {}),
     patch: <T>(caminho: string, corpo?: unknown) => requisitar<T>('PATCH', caminho, corpo ?? {}),
-    delete: <T>(caminho: string) => requisitar<T>('DELETE', caminho),
+    /** `DELETE` com corpo opcional (a exclusão de conta envia a senha atual, S-59). */
+    delete: <T>(caminho: string, corpo?: unknown) => requisitar<T>('DELETE', caminho, corpo),
   };
 }
 

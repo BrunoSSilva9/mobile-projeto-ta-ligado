@@ -35,6 +35,12 @@ Meta: **WCAG 2.2 nível AA** no app (adaptado ao mobile) e no painel web (RNF-02
 - **Mapa (marcadores):** cada marcador tem ícone, formato (redondo; Normal quadrado) e contorno; o pino diz a situação em texto (`title`: "Sem energia") e o bairro (`description`). A **área tracejada** em volta de bairros afetados é só apoio visual, nunca a única pista. A legenda tem os 3 marcadores com texto e é lida como "Legenda do mapa: Sem energia, Oscilando, Normal". **"Onde estou"** é botão com ícone e texto (48 dp) e, sem localização, mostra uma mensagem clara com o que fazer.
 - **Login e cadastro:** o botão de enviar tem nome próprio para leitor de tela ("Entrar na conta", "Cadastrar e criar conta"), diferente dos botões "Entrar" e "Cadastrar" da barra (que ficam como `selected`); erro geral em `Aviso` (ícone + texto, anunciado como alerta); links dos termos em azul **e sublinhados**.
 - **Detalhe e histórico:** cada passo do histórico é lido como "Recebida, por …, em …" e tem o ícone do andamento (a cor nunca é a única pista); a justificativa de improcedente é um aviso com ícone.
+- **Cancelar denúncia:** o botão tem ícone e texto; a confirmação fica na própria tela (sem diálogo do sistema), e o leitor de tela anuncia a pergunta ao abrir e "Denúncia cancelada." ao concluir; "Sim, cancelar" fica ocupado (`busy`) enquanto envia.
+- **Fotos (passo 3):** "Tirar foto" e "Escolher da galeria" têm ícone e texto; "Remover foto N" é botão com texto (nunca só ícone); o contador "N de 3 fotos" é região `polite`; com 3 fotos, os botões desativados explicam o motivo por escrito; cada miniatura é lida como "Foto N de M"; a permissão negada é explicada com uma frase, sem depender de cor. No painel, cada foto tem o texto alternativo "Foto N de M enviada pelo cidadão" e o erro é anunciado como alerta, com "Tentar de novo".
+- **Editar perfil e excluir conta (F2-4):** "Editar meus dados" e "Excluir minha conta" têm ícone e texto; o e-mail é lido como "E-mail: …" e não é campo; "Dados salvos." é anunciado ao salvar. Na exclusão, o aviso grave tem **ícone, texto e borda** (não só cor); "O que será apagado" e "O que fica" são títulos (`header`); a caixa de confirmação é `checkbox` com o texto completo; o botão desativado **diz por escrito o que falta** ("Para excluir, digite a sua senha e marque a caixa acima."); "Senha incorreta." é anunciada como alerta no campo; o botão fica ocupado (`busy`) enquanto envia. Não há digitação de palavra de confirmação.
+- **Previsão de reparo (F2-5):** no app, cada mudança da previsão no histórico é lida como uma frase ("Previsão de reparo removida, por Equatorial Pará, em …") e tem ícone de calendário e texto. No painel, o bloco tem título, o campo tem rótulo visível ("Nova previsão de reparo"), a previsão atual e os erros são texto (erro em `role="alert"`, campo com `aria-invalid`), o estado "Salvando…" é `role="status"` e os botões ficam desativados enquanto salva.
+- **Resolução em lote (F2-6, painel):** a aba "Por bairro" é uma aba do mesmo `tablist` (`role="tab"`, `aria-selected`). Cada cartão é um item de lista com título (`h2`) e o botão tem o nome completo ("Resolver todas do bairro Nova Marabá (Folha 28)"). A confirmação é um `alertdialog` modal com título e descrição ligados (`aria-labelledby`, `aria-describedby`): o **foco entra em "Cancelar"** (a opção segura), **fica preso** no diálogo (Tab e Shift+Tab), **`Esc` cancela** e, ao fechar, **volta para o botão que abriu**. O resultado é anunciado numa região `role="status"` (`aria-live="polite"`) e o erro do lote, em `role="alert"`. Os dois botões ficam desativados enquanto a ação roda.
+- **Indicadores (F2-7, painel):** a faixa é uma região com nome ("Indicadores dos últimos 30 dias") e uma lista de definição (`dl`): cada número vem logo depois do seu rótulo em texto, e a taxa também é texto ("Taxa de resolução: 85%"). Nada depende de cor. O erro de carga é `role="alert"` e o carregamento, `role="status"`.
 - Título de cada tela marcado como `header` para navegação por títulos.
 - No painel: HTML semântico, `aria-live` para novas denúncias (`role="status"`), tabela com `scope`, foco gerenciado ao abrir/fechar diálogos.
 
@@ -95,7 +101,26 @@ Meta: **WCAG 2.2 nível AA** no app (adaptado ao mobile) e no painel web (RNF-02
 - **Tempo:** sem limite de tempo para preencher; rascunho preservado (RNF-008).
 - **Notificações:** conteúdo claro e curto; não depender de som (o alerta sonoro do painel é acompanhado de alerta visual, RF-027).
 - **Imagens:** miniaturas de foto com descrição ("Foto 1 de 3 anexada"). A foto em si não precisa de texto alternativo detalhado, pois o usuário a criou.
-- **Painel:** foco visível (contorno de 2 px), ordem de tabulação lógica, "pular para o conteúdo", tabela navegável.
+- **Painel:** foco visível (contorno azul de 3 px, `:focus-visible`), ordem de tabulação lógica, "pular para o conteúdo", tabela navegável.
+
+## 6.1 Fase 2 – fechamento (F2-8, RNF-024)
+
+O que as telas novas da Fase 2 já cumprem, **conferido por testes automáticos** e pela leitura do código:
+
+| Item | App | Painel |
+|---|---|---|
+| Nome acessível em tudo que se toca | Passo 3 (pessoas, necessidade, fotos), cancelar, editar perfil e excluir conta têm rótulo e texto | Aba "Por bairro", diálogo do lote, previsão e galeria têm rótulo visível ou nome completo |
+| Miniaturas de foto | "Foto 1 de 3" e botão com texto "Remover foto 1" | Imagem com `alt` "Foto 1 de 3 enviada pelo cidadão" |
+| Consentimento | `checkbox` com o texto completo | — |
+| Erros e resultados anunciados | `alert` com ícone, texto e borda | `role="alert"` (erros) e `aria-live`/`role="status"` (resultados) |
+| Teclado | — | Tab e Shift+Tab; diálogo com foco preso, `Esc` e foco devolvido; **abas com setas, Home e End** (só a aba atual entra no Tab) |
+| Foco visível | — | contorno azul de 3 px em tudo (`:focus-visible`) |
+| Cor nunca sozinha (painel v2, S-63) | — | selos de tipo e de andamento com ícone e texto; marcadores do mapa com **forma** diferente (círculo com raio cortado = sem energia, círculo com pulso = oscilando, quadrado com visto = encerrada, anel azul = prioritária) e legenda com os mesmos desenhos; `contraste.test.ts` confere 4,5:1 (texto) e 3:1 (ícone e borda) |
+| Aviso de simulação | — | faixa única com `role="note"`, ícone e texto, sem depender de cor |
+| Barra de status no iOS (lista de bairros) | A lista de bairros usa `Modal`, janela nativa à parte: o conteúdo tem o próprio `SafeAreaProvider` para o título e o "Fechar" não ficarem sob o relógio | — |
+| Fonte a 200% | Sem altura fixa em texto: o cabeçalho do Perfil (era `height: 64`) passou a `minHeight: 64` | — |
+
+**Ainda é manual** (precisa de aparelho ou navegador, e não foi feito nesta etapa): TalkBack e fonte a 200% nas telas novas do app, e navegação só por teclado e auditoria axe/Lighthouse no painel. O roteiro está na seção 7 e nos checklists das etapas.
 
 ## 7. Verificação
 

@@ -21,7 +21,7 @@ Regras puras em `apps/api/src/domain/`, sem banco nem HTTP, com **Vitest**. Meta
 | `previsao` | Data futura aceita; passada recusada; menor previsão futura do bairro | RN-009 |
 | `protocolo` | Formato `TL-AAAA-NNNNNN`, sequência e unicidade por ano | RN-023 |
 | `prioridade` | Ordenação: prioritárias primeiro, depois da mais antiga à mais recente | RN-015 |
-| `bairro-proximo` | Centro mais próximo (Haversine); fora de 15 km ⇒ nenhum | RN-025 |
+| `bairro-proximo` | Centro mais próximo (Haversine); fora de 15 km ⇒ nenhum. `bairroDoLocal`: pelo nome do endereço (acentos, maiúsculas, "Folha 08", prefixos), folha mais próxima quando o nome vale para várias, volta ao centro mais próximo sem correspondência, homônimo fora do raio recusado | RN-025, S-62 |
 | `validacoes` | Schemas Zod de cadastro (senha ≥ 8, e-mail, telefone), denúncia (tipo, bairro, logradouro, descrição ≤ 500, fotos) | RN-022, RN-012, RN-013 |
 | `indicadores` | Contagens e taxa em 30 dias (limite de 100%) | RN-017 |
 
@@ -70,6 +70,10 @@ A CI falha se a cobertura do `domain` cair abaixo da meta.
 ### 4.1 Regras do design system (app)
 
 O teste `apps/mobile/src/theme/regras-do-tema.test.ts` lê o código de `apps/mobile/src` (menos `theme/`, testes e auxiliares) e **falha** se achar cor `#RRGGBB`/`rgba(`, `fontSize`, `fontWeight`, `letterSpacing`, `textTransform`, `toUpperCase()` ou nome de fonte escrito à mão. `theme.test.ts` confere o contraste de todos os pares de cor (texto ≥ 4,5:1; ícone e borda ≥ 3:1), a fonte mínima de 14 e os alvos de 48/56 dp.
+
+### 4.2 Regras do design system (painel)
+
+Três testes em `apps/painel/tests/`: `regras-do-tema.test.ts` (falha se houver cor `#RRGGBB`/`rgba(`, fonte ou `uppercase` fora de `styles/tokens.css`), `contraste.test.ts` (pares de cor do `tokens.css`: texto ≥ 4,5:1; ícone e borda ≥ 3:1) e `marca.test.tsx` (marca conjunta com a logo da Equatorial e **um único** aviso de ambiente simulado em todas as telas).
 
 ## 5. Ferramentas
 

@@ -114,6 +114,130 @@ describe('cliente HTTP: requisições', () => {
   });
 });
 
+describe('cliente HTTP: DELETE com corpo (exclusão de conta, S-59)', () => {
+  it('envia o corpo em JSON com o Content-Type e o token', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(resposta(200, null));
+    const { http } = criar(fetchImpl, { token: 'abc.def' });
+
+    await http.delete('/me', { senha: 'minhasenha1' });
+
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(url).toBe('http://api.teste:3000/api/v1/me');
+    expect(init.method).toBe('DELETE');
+    expect(init.headers['Content-Type']).toBe('application/json');
+    expect(init.headers.Authorization).toBe('Bearer abc.def');
+    expect(JSON.parse(init.body)).toEqual({ senha: 'minhasenha1' });
+  });
+
+  it('sem corpo, continua como antes: sem body e sem Content-Type', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(resposta(200, {}));
+
+    await criar(fetchImpl).http.delete('/algo');
+
+    const [, init] = fetchImpl.mock.calls[0]!;
+    expect(init.body).toBeUndefined();
+    expect(init.headers['Content-Type']).toBeUndefined();
+  });
+
+  it('o 403 SENHA_INCORRETA NÃO derruba a sessão (só o 401 faz isso)', async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValue(resposta(403, erroDaApi('SENHA_INCORRETA', 'Senha incorreta.')));
+    const { http, aoNaoAutenticado } = criar(fetchImpl, { token: 'abc.def' });
+
+    await expect(http.delete('/me', { senha: 'x' })).rejects.toMatchObject({
+      codigo: 'SENHA_INCORRETA',
+      status: 403,
+    });
+    expect(aoNaoAutenticado).not.toHaveBeenCalled();
+  });
+
+  it('204 sem corpo é sucesso', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(respostaSemJson(204));
+
+    await expect(criar(fetchImpl).http.delete('/me', { senha: 'x' })).resolves.toBeNull();
+  });
+});
+
+describe('cliente HTTP: envio com arquivos (multipart, S-58)', () => {
+  it('FormData vai como veio, SEM Content-Type (o fetch põe o boundary), com o token', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(resposta(201, { id: '1' }));
+    const { http } = criar(fetchImpl, { token: 'abc.def' });
+    const formulario = new FormData();
+    formulario.append('tipo', 'SEM_ENERGIA');
+
+    await http.post('/denuncias', formulario);
+
+    const [, init] = fetchImpl.mock.calls[0]!;
+    expect(init.method).toBe('POST');
+    expect(init.body).toBe(formulario);
+    expect(init.headers['Content-Type']).toBeUndefined();
+    expect(init.headers.Authorization).toBe('Bearer abc.def');
+  });
+
+  it('o JSON continua com o Content-Type de sempre', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(resposta(201, {}));
+    await criar(fetchImpl).http.post('/denuncias', { a: 1 });
+
+    expect(fetchImpl.mock.calls[0]![1].headers['Content-Type']).toBe('application/json');
+  });
+
+  it('corpo que o fetch do Expo não sabe montar vira ENVIO_INVALIDO, não "Sem conexão"', async () => {
+    const aviso = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fetchImpl = jest
+      .fn()
+      .mockRejectedValue(new Error('Unsupported FormDataPart implementation'));
+
+    const erro = (await criar(fetchImpl)
+      .http.post('/denuncias', new FormData())
+      .catch((e: unknown) => e)) as ErroDeApi;
+    aviso.mockRestore();
+
+    expect(erro).toMatchObject({ codigo: 'ENVIO_INVALIDO', status: 0 });
+    expect(erro.message).toMatch(/preparar o envio/);
+    expect(erro.message).not.toMatch(/Sem conexão/);
+  });
+
+  it('falha de rede de verdade (com FormData) continua "Sem conexão"', async () => {
+    const fetchImpl = jest.fn().mockRejectedValue(new TypeError('Network request failed'));
+
+    const erro = (await criar(fetchImpl)
+      .http.post('/denuncias', new FormData())
+      .catch((e: unknown) => e)) as ErroDeApi;
+
+    expect(erro).toMatchObject({ codigo: 'SEM_CONEXAO', status: 0 });
+  });
+
+  describe('tempo limite maior para arquivos', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    const fetchTravado = () =>
+      jest.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolver, rejeitar) => {
+            init.signal?.addEventListener('abort', () =>
+              rejeitar(Object.assign(new Error('Aborted'), { name: 'AbortError' })),
+            );
+          }),
+      );
+
+    it('com FormData espera 60 s (e não 15 s)', async () => {
+      const { http } = criar(fetchTravado() as unknown as jest.Mock);
+      let terminou = false;
+      const resultado = http.post('/denuncias', new FormData()).catch((e: { codigo: string }) => {
+        terminou = true;
+        return e.codigo;
+      });
+
+      await jest.advanceTimersByTimeAsync(15_000);
+      expect(terminou).toBe(false); // JSON já teria estourado aqui
+      await jest.advanceTimersByTimeAsync(45_000);
+      expect(await resultado).toBe('TEMPO_ESGOTADO');
+    });
+  });
+});
+
 describe('cliente HTTP: erros em português (RNF-005)', () => {
   it('converte o erro da API em ErroDeApi, com código, mensagem, status, detalhes e dados', async () => {
     const corpo = erroDaApi('DENUNCIA_EM_ABERTO', 'Você já tem uma denúncia em aberto.', {

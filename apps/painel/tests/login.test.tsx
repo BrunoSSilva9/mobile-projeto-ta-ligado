@@ -27,7 +27,7 @@ describe('P-01 Login do operador (RF-026)', () => {
     renderizar('/denuncias/d1');
 
     expect(await screen.findByRole('heading', { name: 'Entre no painel' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Tá Ligado? Painel da Operadora')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Tá Ligado? e Equatorial Pará' })).toBeInTheDocument();
   });
 
   it('login correto guarda a sessão em sessionStorage e abre o painel', async () => {
