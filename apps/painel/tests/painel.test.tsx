@@ -19,16 +19,16 @@ import {
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }: { children: ReactNode }) => <div data-testid="mapa">{children}</div>,
   TileLayer: () => null,
-  CircleMarker: ({
+  Marker: ({
     children,
-    center,
-    pathOptions,
+    position,
+    icon,
   }: {
     children: ReactNode;
-    center: [number, number];
-    pathOptions: { color: string };
+    position: [number, number];
+    icon: { options: { className: string } };
   }) => (
-    <div data-testid="pino" data-centro={center.join(',')} data-cor={pathOptions.color}>
+    <div data-testid="pino" data-centro={position.join(',')} data-classe={icon.options.className}>
       {children}
     </div>
   ),
@@ -286,13 +286,13 @@ describe('P-02 Painel: mapa (RF-028)', () => {
     expect(screen.getByText('1 denúncia sem coordenadas aparece só na lista.')).toBeInTheDocument();
   });
 
-  it('o pino tem a cor do tipo (sem energia em vermelho) e abre o detalhe', async () => {
+  it('o pino tem a forma e a cor do tipo (sem energia: círculo vermelho com raio cortado) e abre o detalhe', async () => {
     simularApi();
     renderizar('/');
     await abrirMapa();
 
     const pino = await screen.findByTestId('pino');
-    expect(pino).toHaveAttribute('data-cor', '#ba1a1a');
+    expect(pino).toHaveAttribute('data-classe', expect.stringContaining('pino--sem-energia'));
     expect(within(pino).getByText('TL-2026-000002')).toBeInTheDocument();
     expect(within(pino).getByRole('link', { name: 'Abrir denúncia' })).toHaveAttribute(
       'href',
@@ -300,7 +300,7 @@ describe('P-02 Painel: mapa (RF-028)', () => {
     );
   });
 
-  it('pino de denúncia encerrada fica cinza', async () => {
+  it('pino de denúncia encerrada vira o quadrado cinza', async () => {
     simularApi({
       denuncias: () =>
         resposta(200, { itens: [{ ...DENUNCIA_A, status: 'RESOLVIDA' }], pagina: 1, total: 1 }),
@@ -308,7 +308,10 @@ describe('P-02 Painel: mapa (RF-028)', () => {
     renderizar('/');
     await abrirMapa();
 
-    expect(await screen.findByTestId('pino')).toHaveAttribute('data-cor', '#6e7a6d');
+    expect(await screen.findByTestId('pino')).toHaveAttribute(
+      'data-classe',
+      expect.stringContaining('pino--encerrada'),
+    );
   });
 
   it('o mapa usa a mesma lista filtrada (os filtros valem nas duas abas)', async () => {
@@ -331,6 +334,7 @@ describe('P-02 Painel: mapa (RF-028)', () => {
     expect(within(legenda).getByText('Sem energia (em aberto)')).toBeInTheDocument();
     expect(within(legenda).getByText('Oscilação (em aberto)')).toBeInTheDocument();
     expect(within(legenda).getByText('Encerrada')).toBeInTheDocument();
+    expect(within(legenda).getByText('Anel azul: prioritária')).toBeInTheDocument();
   });
 });
 

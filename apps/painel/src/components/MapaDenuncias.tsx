@@ -1,15 +1,41 @@
 import 'leaflet/dist/leaflet.css';
 
-import { CircleMarker, MapContainer, Popup, TileLayer } from 'react-leaflet';
+import L from 'leaflet';
+import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
 import { Link } from 'react-router-dom';
 
-import { CENTRO_DE_MARABA, corDoPino, temCoordenadas } from '../features/denuncias/mapa';
+import {
+  CENTRO_DE_MARABA,
+  classeDoPino,
+  temCoordenadas,
+  type ClasseDoPino,
+} from '../features/denuncias/mapa';
 import {
   nomeDoBairro,
   rotuloDoStatus,
   rotuloDoTipo,
   type DenunciaDoPainel,
 } from '../features/denuncias/tipos';
+import { Icone } from './Icone';
+import { svgDoIcone, type NomeDoIcone } from './icones';
+
+const ICONE_DO_PINO: Record<ClasseDoPino, NomeDoIcone> = {
+  'sem-energia': 'sem-energia',
+  oscilando: 'oscilando',
+  encerrada: 'visto',
+};
+
+/** Marcador com ícone dentro: círculo (em aberto) ou quadrado (encerrada); prioritária com anel. */
+function iconeDoPino(d: DenunciaDoPainel) {
+  const classe = classeDoPino(d);
+  return L.divIcon({
+    className: `pino pino--${classe}${d.prioritaria ? ' pino--prioritaria' : ''}`,
+    html: svgDoIcone(ICONE_DO_PINO[classe], 18),
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+    popupAnchor: [0, -15],
+  });
+}
 
 /**
  * Mapa Leaflet + OpenStreetMap com um pino por denúncia que tem coordenadas (RF-028). As sem
@@ -33,17 +59,7 @@ export function MapaDenuncias({ denuncias }: { denuncias: readonly DenunciaDoPai
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           {comCoordenadas.map((d) => (
-            <CircleMarker
-              key={d.id}
-              center={[d.latitude, d.longitude]}
-              radius={d.prioritaria ? 12 : 9}
-              pathOptions={{
-                color: corDoPino(d),
-                fillColor: corDoPino(d),
-                fillOpacity: 0.7,
-                weight: d.prioritaria ? 4 : 2,
-              }}
-            >
+            <Marker key={d.id} position={[d.latitude, d.longitude]} icon={iconeDoPino(d)}>
               <Popup>
                 <strong>{d.protocolo}</strong>
                 <br />
@@ -53,22 +69,32 @@ export function MapaDenuncias({ denuncias }: { denuncias: readonly DenunciaDoPai
                 <br />
                 <Link to={`/denuncias/${d.id}`}>Abrir denúncia</Link>
               </Popup>
-            </CircleMarker>
+            </Marker>
           ))}
         </MapContainer>
       </div>
       <ul className="legenda" aria-label="Legenda do mapa">
         <li>
-          <span className="legenda__ponto" style={{ background: '#ba1a1a' }} aria-hidden="true" />
+          <span className="pino pino--sem-energia pino--legenda" aria-hidden="true">
+            <Icone nome="sem-energia" tamanho={16} />
+          </span>
           Sem energia (em aberto)
         </li>
         <li>
-          <span className="legenda__ponto" style={{ background: '#ce8300' }} aria-hidden="true" />
+          <span className="pino pino--oscilando pino--legenda" aria-hidden="true">
+            <Icone nome="oscilando" tamanho={16} />
+          </span>
           Oscilação (em aberto)
         </li>
         <li>
-          <span className="legenda__ponto" style={{ background: '#6e7a6d' }} aria-hidden="true" />
+          <span className="pino pino--encerrada pino--legenda" aria-hidden="true">
+            <Icone nome="visto" tamanho={16} />
+          </span>
           Encerrada
+        </li>
+        <li>
+          <span className="pino pino--prioritaria pino--legenda pino--anel" aria-hidden="true" />
+          Anel azul: prioritária
         </li>
       </ul>
       {semCoordenadas > 0 ? (

@@ -12,7 +12,7 @@ flowchart LR
 | Fase | Objetivo | Entrega observável |
 |---|---|---|
 | **0 – Fundação** | Monorepo, ambiente, CI, banco, tema | `docker compose up` + apps abrindo, CI verde |
-| **1 – MVP (Must)** | Ciclo completo cidadão → operadora → cidadão | Demonstração: cadastra, denuncia, painel recebe em tempo real, operador atualiza, app reflete |
+| **1 – MVP (Must)** | Ciclo completo cidadão → operadora → cidadão | Demonstração: cadastra, denuncia, painel **Concluído em 2026-12-05 (S-63).**recebe em tempo real, operador atualiza, app reflete |
 | **Redesign do app (v2)** | Novo design system (azul para tocar, situação da energia sempre com ícone e texto, Atkinson Hyperlegible) e telas novas, só em `apps/mobile` | App no novo visual, com o mesmo comportamento da Fase 1 ([17](17-plano-redesign.md)) |
 | **2 – MVP+ (Should)** | Completar experiência e conformidade, **por camada** (API, painel e app) | Cancelar, pessoas e necessidade especial (com consentimento e retenção), fotos, perfil e exclusão de conta, previsão, lote e indicadores no painel; **push condicional, por último** ([18](18-plano-fase-2.md)) |
 | **3 – Polimento (Could)** | Refinos | Busca, mapa em tela cheia, alterar endereço, E2E |
@@ -109,7 +109,8 @@ Uma etapa por vez, na branch `feature/fase-2`; cada etapa só começa depois da 
 | B-042 | Mapa em tela cheia | P | RF-022 |
 | B-043 | E2E (Playwright e Maestro) | M | [13](13-estrategia-de-testes.md) |
 | B-044 | Revisão de segurança (rate limit, headers, validação de upload) e cobertura | M | RNF-014 |
-| B-045 | **Painel:** alinhar as cores de situação (sem energia, oscilando, normal) e o tema do painel com o design system v2 do app. Fora do redesign de 2026-11; fica no fim da Fase 2 como Could (S-53) | P | [17](17-plano-redesign.md), [06](06-design-system.md) |
+| B-045 | **Painel:** alinhar as cores de situação (sem energia, oscilando, normal) e o tema do painel com o design system v2 do app. Fora do redesign de 2026-11; fica no fim da Fase 2 como Could (S-53) **Concluído em 2026-12-05 (S-63, [19](19-plano-painel.md)).**| P | [17](17-plano-redesign.md), [06](06-design-system.md) |
+| B-047 | **Painel:** marca conjunta Tá Ligado? × Equatorial Pará e aviso único de ambiente simulado (S-64). **Concluído em 2026-12-05.** | M | [19](19-plano-painel.md), [ADR-0001](adr/0001-integracao-simulada-com-operadora.md) |
 
 ### Fora do MVP (backlog futuro)
 

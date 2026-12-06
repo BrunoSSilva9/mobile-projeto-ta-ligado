@@ -20,7 +20,7 @@ import { emitir, limparSockets, socketsCriados, ultimoSocket } from './socket';
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   TileLayer: () => null,
-  CircleMarker: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  Marker: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   Popup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 

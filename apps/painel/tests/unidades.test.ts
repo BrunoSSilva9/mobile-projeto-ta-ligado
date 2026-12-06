@@ -6,7 +6,7 @@ import {
   montarConsulta,
 } from '../src/features/denuncias/consulta';
 import { formatarDataHora, tempoDesde } from '../src/features/denuncias/formatacao';
-import { corDoPino, temCoordenadas } from '../src/features/denuncias/mapa';
+import { classeDoPino, temCoordenadas } from '../src/features/denuncias/mapa';
 import {
   nomeDoBairro,
   rotuloDoStatus,
@@ -86,10 +86,11 @@ describe('tipos e mapa', () => {
     expect(statusEmAberto('RESOLVIDA')).toBe(false);
   });
 
-  it('cor do pino: vermelho, âmbar ou cinza (encerrada)', () => {
-    expect(corDoPino({ tipo: 'SEM_ENERGIA', status: 'RECEBIDA' })).toBe('#ba1a1a');
-    expect(corDoPino({ tipo: 'OSCILACAO', status: 'EM_ATENDIMENTO' })).toBe('#ce8300');
-    expect(corDoPino({ tipo: 'SEM_ENERGIA', status: 'RESOLVIDA' })).toBe('#6e7a6d');
+  it('classe do pino: sem energia, oscilando ou encerrada (a cor e a forma vêm do CSS)', () => {
+    expect(classeDoPino({ tipo: 'SEM_ENERGIA', status: 'RECEBIDA' })).toBe('sem-energia');
+    expect(classeDoPino({ tipo: 'OSCILACAO', status: 'EM_ATENDIMENTO' })).toBe('oscilando');
+    expect(classeDoPino({ tipo: 'SEM_ENERGIA', status: 'RESOLVIDA' })).toBe('encerrada');
+    expect(classeDoPino({ tipo: 'OSCILACAO', status: 'IMPROCEDENTE' })).toBe('encerrada');
   });
 
   it('temCoordenadas exige latitude e longitude', () => {

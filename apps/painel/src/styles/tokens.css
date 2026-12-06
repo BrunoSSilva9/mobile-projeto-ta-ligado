@@ -1,36 +1,76 @@
-/* Tokens do design system (docs/06-design-system.md).
-   Os tokens do código têm prioridade sobre o Figma (decisão D-01):
-   botão com texto branco usa --color-action (#006E2C); texto âmbar usa --color-flicker-text (#855300). */
+/* Tokens do design system v2 (docs/06-design-system.md, ADR-0006, decisão S-63).
+   Os valores vêm de `apps/mobile/src/theme/colors.ts`: o painel e o app falam a mesma língua.
+   ESTE É O ÚNICO ARQUIVO DO PAINEL COM COR SOLTA (`tests/regras-do-tema.test.ts` confere).
+
+   Princípios:
+   - Azul é para tocar. Vermelho, laranja e verde só mostram a situação da energia, sempre com ícone e texto.
+   - Azul-noite e lima são só da marca (logo e favicon).
+   - O painel é uma tela de computador usada com mouse: texto base de 16 px, alvos e campos de 48 px
+     (o app usa 18 px e 56 dp). O mínimo de 14 px e o alvo de 48 px continuam valendo. */
 :root {
-  --color-brand-900: #16382b;
-  --color-brand-700: #466556;
-  --color-primary: #34a853; /* somente elementos sem texto */
-  --color-action: #006e2c; /* fundo de botões com texto branco, links */
+  /* Ação */
+  --color-action: #1d4ed8;
+  --color-action-pressed: #1e3a8a;
+  --color-action-soft: #eff4ff;
+  --color-action-tab: #dbe6fe;
+  --color-on-action: #ffffff;
+
+  /* Texto */
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+
+  /* Superfícies e bordas */
+  --color-bg-page: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-border-field: #64748b;
+  --color-border-subtle: #cbd5e1;
+  --color-border-divider: #e2e8f0;
+  --color-disabled-bg: #e2e8f0;
+  --color-disabled-text: #475569;
+  --color-danger: #b42318;
+  --color-overlay: rgba(15, 23, 42, 0.5);
+
+  /* Marca (só logo e favicon) */
+  --color-brand-navy: #0b1f3a;
   --color-lime: #a3e635;
-  --color-mint: #89fa9b;
 
-  --color-bg-page: #f1fcf3;
-  --color-bg-card: #ebf7ed;
-  --color-bg-soft: #e5f1e7;
-  --color-bg-muted: #dae5dc;
-  --color-surface-tint: #c3e5d2;
-  --color-white: #ffffff;
+  /* Situação da energia: selo (fundo, texto) e marcador do mapa (fundo, ícone) */
+  --situacao-sem-energia-texto: #b42318;
+  --situacao-sem-energia-fundo: #fee4e2;
+  --situacao-sem-energia-marcador: #d92d20;
+  --situacao-sem-energia-icone: #ffffff;
+  --situacao-oscilando-texto: #93370d;
+  --situacao-oscilando-fundo: #fef0c7;
+  --situacao-oscilando-marcador: #f79009;
+  --situacao-oscilando-icone: #1f2937;
+  --situacao-normal-texto: #067647;
+  --situacao-normal-fundo: #dcfae6;
+  --situacao-normal-marcador: #067647;
+  --situacao-normal-icone: #ffffff;
+  /* Denúncia encerrada no mapa: quadrado cinza */
+  --situacao-encerrada-marcador: #475569;
+  --situacao-encerrada-icone: #ffffff;
 
-  --color-text-primary: #141e18;
-  --color-text-secondary: #3e4a3e;
-  --color-text-muted: #6e7a6d;
-  --color-text-on-dark: #e0ebe2;
-  --color-tagline: #64748b;
+  /* Andamento da denúncia (selo: fundo, texto) */
+  --andamento-recebida-texto: #334155;
+  --andamento-recebida-fundo: #f1f5f9;
+  --andamento-em-atendimento-texto: #1e3a8a;
+  --andamento-em-atendimento-fundo: #eff4ff;
+  --andamento-resolvida-texto: #067647;
+  --andamento-resolvida-fundo: #dcfae6;
+  --andamento-improcedente-texto: #334155;
+  --andamento-improcedente-fundo: #f1f5f9;
+  --andamento-cancelada-texto: #334155;
+  --andamento-cancelada-fundo: #f1f5f9;
 
-  --color-no-power: #ba1a1a;
-  --color-no-power-bg: #ffdad6;
-  --color-no-power-text: #93000a;
-  --color-flicker: #ce8300; /* só pontos, ícones e bordas */
-  --color-flicker-bg: #ffddb8;
-  --color-flicker-text: #855300;
-  --color-restored: #34a853;
+  --font-family: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Tipografia do painel (px / altura de linha) */
+  --text-title1: 28px;
+  --text-title2: 22px;
+  --text-title3: 20px;
+  --text-body: 16px;
+  --text-caption: 14px;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -38,15 +78,17 @@
   --space-4: 16px;
   --space-6: 24px;
   --space-8: 32px;
+  --space-12: 48px;
 
-  --radius-item: 8px;
-  --radius-card: 12px;
-  --radius-card-lg: 16px;
-  --radius-pill: 9999px;
+  --radius-campo: 8px;
+  --radius-botao: 12px;
+  --radius-cartao: 16px;
+  --radius-pilula: 9999px;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  /* Quase não há sombra: só no que flutua (alertas, diálogo, botão do mapa) */
+  --shadow-flutuante: 0 4px 8px rgba(0, 0, 0, 0.2);
 
   /* Alvo mínimo de interação (decisão D-02) */
   --touch-min: 48px;
+  --campo-altura: 48px;
 }

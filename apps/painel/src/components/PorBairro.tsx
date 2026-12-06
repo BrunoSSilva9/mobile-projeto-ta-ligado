@@ -5,6 +5,7 @@ import { listarResumoPorBairro, resolverBairro } from '../features/denuncias/api
 import { CHAVE_BAIRROS, CHAVE_LISTAS } from '../features/denuncias/cache';
 import { nomeDoBairro, type ResumoDoBairro } from '../features/denuncias/tipos';
 import { DialogoConfirmacao } from './DialogoConfirmacao';
+import { Icone } from './Icone';
 
 const plural = (n: number, singular: string, pluralDe: string) =>
   `${n} ${n === 1 ? singular : pluralDe}`;
@@ -80,8 +81,15 @@ export function PorBairro() {
                   ? ` · ${plural(b.prioritarias, 'prioritária', 'prioritárias')}`
                   : ''}
               </p>
-              <p className="muted">
-                Sem energia: {b.porTipo.SEM_ENERGIA} · Oscilação: {b.porTipo.OSCILACAO}
+              <p className="bairro__selos">
+                <span className="selo selo--tipo-sem-energia">
+                  <Icone nome="sem-energia" tamanho={16} />
+                  <span>Sem energia: {b.porTipo.SEM_ENERGIA}</span>
+                </span>
+                <span className="selo selo--tipo-oscilando">
+                  <Icone nome="oscilando" tamanho={16} />
+                  <span>Oscilação: {b.porTipo.OSCILACAO}</span>
+                </span>
               </p>
               <p className="muted">
                 Recebidas: {b.porStatus.RECEBIDA} · Em atendimento: {b.porStatus.EM_ATENDIMENTO}

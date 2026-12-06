@@ -1,6 +1,6 @@
 # Plano – Painel no design system v2, com a marca da operadora em ambiente simulado
 
-> **Aprovado em 2026-12-05, aguardando o guia com as logos.** Amplia o item Could **B-045** do backlog. Nada foi implementado ainda. As decisões propostas são **S-63** e **S-64** (seção 2); as dúvidas que dependem do usuário estão na seção 9.
+> **Implementado por inteiro em 2026-12-05** (PW-0 a PW-5, a pedido do usuário, numa só entrega). Amplia o item Could **B-045** do backlog. O que mudou em relação ao plano: o aviso de simulação é uma faixa no topo, **na ordem normal da página** (não fica colada ao rolar), para não cobrir os alertas em tempo real; a logo usada é a "Equatorial Energia" das distribuidoras, extraída do guia (página 18). As decisões propostas são **S-63** e **S-64** (seção 2); as dúvidas que dependem do usuário estão na seção 9.
 
 ## 1. Objetivo
 
@@ -72,7 +72,7 @@ Tipografia do painel (S-63): título da página 28/34, título de cartão 22/28,
 
 | Etapa | Conteúdo | Testes |
 |---|---|---|
-| **PW-0** Decisões e documentação | S-63 e S-64 em [01](01-visao-e-escopo.md); seção do painel em [06](06-design-system.md); B-045 ampliado e B-046 (marca simulada) em [14](14-roadmap-e-backlog.md); nota no ADR-0001; este plano aprovado | — |
+| **PW-0** Decisões e documentação | S-63 e S-64 em [01](01-visao-e-escopo.md); seção do painel em [06](06-design-system.md); B-045 ampliado e B-047 (marca simulada) em [14](14-roadmap-e-backlog.md); nota no ADR-0001; este plano aprovado | — |
 | **PW-1** Tokens e fonte | `tokens.css` v2, Atkinson Hyperlegible, `global.css` reescrito sobre os tokens novos, sem mudar o HTML | **novo** `tests/regras-do-tema.test.ts`: falha se achar hexadecimal, `rgba(` ou nome de fonte fora de `src/styles/tokens.css`; **novo** teste de contraste dos pares texto/fundo do `tokens.css` (4,5:1 para texto e 3:1 para ícone e borda) |
 | **PW-2** Ícones, selos e mapa | `Icone.tsx`; selos de tipo, andamento, prioridade e "Nova" com ícone; marcadores `divIcon` com formato diferente por situação; legenda com ícones; `corDoPino` → `classeDoPino` | selos com ícone e texto; marcador de encerrada é quadrado; legenda; `unidades.test.ts` ajustado para `classeDoPino` |
 | **PW-3** Marca conjunta e aviso de simulação | `AvisoDeSimulacao`, `MarcaConjunta`, `src/marca.ts`, título e favicon | o aviso aparece no login, no painel e no detalhe, e não tem botão de fechar; a logo tem `alt`; sem o arquivo, aparece o nome em texto |

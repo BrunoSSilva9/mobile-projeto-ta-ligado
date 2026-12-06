@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 
 import { entrarComoOperador } from '../features/auth/api';
+import { MarcaConjunta } from '../components/MarcaConjunta';
 import { useSessao } from '../store/sessao';
 
 /** P-01: login do operador (RF-026). Sem cadastro: a conta do operador é criada pela equipe. */
@@ -30,13 +31,9 @@ export function LoginPage() {
   return (
     <main className="login">
       <form className="login__cartao" onSubmit={enviar} noValidate aria-labelledby="login-titulo">
-        <div className="logo" aria-label="Tá Ligado? Painel da Operadora">
-          <span className="logo__name">
-            Tá Ligado<span className="logo__mark">?</span>
-          </span>
-          <span className="logo__tagline">Painel da Operadora</span>
-        </div>
+        <MarcaConjunta grande />
         <h1 id="login-titulo">Entre no painel</h1>
+        <p className="login__subtitulo">Central de operações</p>
 
         <div className="campo">
           <label htmlFor="login-email">E-mail</label>

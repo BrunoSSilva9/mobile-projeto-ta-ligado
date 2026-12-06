@@ -3,10 +3,16 @@ import { statusEmAberto, type DenunciaDoPainel } from './tipos';
 /** Centro de Marabá-PA. */
 export const CENTRO_DE_MARABA: [number, number] = [-5.3686, -49.1178];
 
-/** Cor do pino: denúncias encerradas ficam cinza; em aberto, vermelho (sem energia) ou âmbar. */
-export function corDoPino(d: Pick<DenunciaDoPainel, 'tipo' | 'status'>): string {
-  if (!statusEmAberto(d.status)) return '#6e7a6d';
-  return d.tipo === 'SEM_ENERGIA' ? '#ba1a1a' : '#ce8300';
+export type ClasseDoPino = 'sem-energia' | 'oscilando' | 'encerrada';
+
+/**
+ * Classe do marcador (a cor e o ícone vêm do CSS, nos tokens): em aberto, círculo vermelho com raio
+ * cortado (sem energia) ou laranja com pulso (oscilação); encerrada, quadrado cinza com visto.
+ * A forma muda junto com a cor: a cor nunca aparece sozinha.
+ */
+export function classeDoPino(d: Pick<DenunciaDoPainel, 'tipo' | 'status'>): ClasseDoPino {
+  if (!statusEmAberto(d.status)) return 'encerrada';
+  return d.tipo === 'SEM_ENERGIA' ? 'sem-energia' : 'oscilando';
 }
 
 type ComCoordenadas = DenunciaDoPainel & { latitude: number; longitude: number };

@@ -79,6 +79,10 @@ Cenário: o notebook roda API, banco e painel; o celular (Expo Go) aparece espel
 
 **Plano B:** se o celular não alcançar o notebook, confira nesta ordem: mesma rede (ou hotspot), IP atualizado no `.env` e Expo reiniciado com `-c`, firewall e Docker no ar.
 
+## Painel: marca e aviso de simulação
+
+O painel mostra o **Tá Ligado? × Equatorial Pará** e, no topo de todas as telas, **um único aviso** de ambiente simulado (decisão S-64). A logo da Equatorial segue o Guia Rápido de Aplicação de Marca do Grupo Equatorial (ago/2024): é o logotipo "Equatorial Energia" das distribuidoras, usado sem alterações. Para trocá-la ou retirá-la, mexa só em `apps/painel/src/marca.ts` e no arquivo `apps/painel/public/marca/equatorial-energia.png`; sem o arquivo, o painel mostra o nome "Equatorial Pará (EQTL – PA)" em texto. Se for tirar a logo do repositório, acrescente `apps/painel/public/marca/equatorial-energia.png` ao `.gitignore`.
+
 ## Roteiro de demonstração
 
 Teste ponta a ponta, com os três lados ao mesmo tempo (API, painel no navegador e app no celular):

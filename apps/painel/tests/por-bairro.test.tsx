@@ -48,7 +48,8 @@ describe('P-02 aba "Por bairro" (RF-034, RN-016)', () => {
     const nova = within(cartoes[0]!);
     expect(nova.getByText('3 denúncias em aberto')).toBeInTheDocument();
     expect(nova.getByText(/1 prioritária/)).toBeInTheDocument();
-    expect(nova.getByText('Sem energia: 2 · Oscilação: 1')).toBeInTheDocument();
+    expect(nova.getByText('Sem energia: 2')).toBeInTheDocument();
+    expect(nova.getByText('Oscilação: 1')).toBeInTheDocument();
     expect(nova.getByText('Recebidas: 2 · Em atendimento: 1')).toBeInTheDocument();
     const cidade = within(cartoes[1]!);
     expect(cidade.getByText('1 denúncia em aberto')).toBeInTheDocument();

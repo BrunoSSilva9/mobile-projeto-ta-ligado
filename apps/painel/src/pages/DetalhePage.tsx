@@ -10,6 +10,7 @@ import {
 } from '../features/denuncias/acoes';
 import { EditorDePrevisao } from '../components/EditorDePrevisao';
 import { GaleriaDeFotos } from '../components/GaleriaDeFotos';
+import { SeloDePrioridade, SeloDeStatus } from '../components/Selos';
 import {
   atualizarPrevisao,
   atualizarStatus,
@@ -142,8 +143,8 @@ function Conteudo({
     <>
       <header className="detalhe__topo">
         <h1>{d.protocolo}</h1>
-        <span className={`selo selo--${d.status.toLowerCase()}`}>{rotuloDoStatus(d.status)}</span>
-        {d.prioritaria ? <span className="selo selo--prioridade">Prioritária</span> : null}
+        <SeloDeStatus status={d.status} />
+        {d.prioritaria ? <SeloDePrioridade /> : null}
       </header>
 
       <div className="detalhe__blocos">

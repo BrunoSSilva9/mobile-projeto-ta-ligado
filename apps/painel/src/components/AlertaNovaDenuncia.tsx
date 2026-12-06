@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 
 import { useTempoReal } from '../providers/tempo-real-contexto';
+import { Icone } from './Icone';
 
 /**
  * Alerta visual de nova denúncia (RF-027). A região `aria-live` existe sempre (mesmo vazia) para
@@ -18,6 +19,7 @@ export function AlertaNovaDenuncia() {
     >
       {alertas.map((a) => (
         <div key={a.id} className="alerta">
+          <Icone nome="novo" tamanho={20} />
           <span className="alerta__texto">
             {a.texto} <span className="muted">({a.protocolo})</span>
           </span>
