@@ -101,7 +101,7 @@ Meta: **WCAG 2.2 nível AA** no app (adaptado ao mobile) e no painel web (RNF-02
 - **Tempo:** sem limite de tempo para preencher; rascunho preservado (RNF-008).
 - **Notificações:** conteúdo claro e curto; não depender de som (o alerta sonoro do painel é acompanhado de alerta visual, RF-027).
 - **Imagens:** miniaturas de foto com descrição ("Foto 1 de 3 anexada"). A foto em si não precisa de texto alternativo detalhado, pois o usuário a criou.
-- **Painel:** foco visível (contorno de 2 px), ordem de tabulação lógica, "pular para o conteúdo", tabela navegável.
+- **Painel:** foco visível (contorno azul de 3 px, `:focus-visible`), ordem de tabulação lógica, "pular para o conteúdo", tabela navegável.
 
 ## 6.1 Fase 2 – fechamento (F2-8, RNF-024)
 
@@ -114,7 +114,10 @@ O que as telas novas da Fase 2 já cumprem, **conferido por testes automáticos*
 | Consentimento | `checkbox` com o texto completo | — |
 | Erros e resultados anunciados | `alert` com ícone, texto e borda | `role="alert"` (erros) e `aria-live`/`role="status"` (resultados) |
 | Teclado | — | Tab e Shift+Tab; diálogo com foco preso, `Esc` e foco devolvido; **abas com setas, Home e End** (só a aba atual entra no Tab) |
-| Foco visível | — | contorno de 2 px em tudo (`:focus-visible`) |
+| Foco visível | — | contorno azul de 3 px em tudo (`:focus-visible`) |
+| Cor nunca sozinha (painel v2, S-63) | — | selos de tipo e de andamento com ícone e texto; marcadores do mapa com **forma** diferente (círculo com raio cortado = sem energia, círculo com pulso = oscilando, quadrado com visto = encerrada, anel azul = prioritária) e legenda com os mesmos desenhos; `contraste.test.ts` confere 4,5:1 (texto) e 3:1 (ícone e borda) |
+| Aviso de simulação | — | faixa única com `role="note"`, ícone e texto, sem depender de cor |
+| Barra de status no iOS (lista de bairros) | A lista de bairros usa `Modal`, janela nativa à parte: o conteúdo tem o próprio `SafeAreaProvider` para o título e o "Fechar" não ficarem sob o relógio | — |
 | Fonte a 200% | Sem altura fixa em texto: o cabeçalho do Perfil (era `height: 64`) passou a `minHeight: 64` | — |
 
 **Ainda é manual** (precisa de aparelho ou navegador, e não foi feito nesta etapa): TalkBack e fonte a 200% nas telas novas do app, e navegação só por teclado e auditoria axe/Lighthouse no painel. O roteiro está na seção 7 e nos checklists das etapas.

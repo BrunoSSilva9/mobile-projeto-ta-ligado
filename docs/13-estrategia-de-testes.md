@@ -71,6 +71,10 @@ A CI falha se a cobertura do `domain` cair abaixo da meta.
 
 O teste `apps/mobile/src/theme/regras-do-tema.test.ts` lê o código de `apps/mobile/src` (menos `theme/`, testes e auxiliares) e **falha** se achar cor `#RRGGBB`/`rgba(`, `fontSize`, `fontWeight`, `letterSpacing`, `textTransform`, `toUpperCase()` ou nome de fonte escrito à mão. `theme.test.ts` confere o contraste de todos os pares de cor (texto ≥ 4,5:1; ícone e borda ≥ 3:1), a fonte mínima de 14 e os alvos de 48/56 dp.
 
+### 4.2 Regras do design system (painel)
+
+Três testes em `apps/painel/tests/`: `regras-do-tema.test.ts` (falha se houver cor `#RRGGBB`/`rgba(`, fonte ou `uppercase` fora de `styles/tokens.css`), `contraste.test.ts` (pares de cor do `tokens.css`: texto ≥ 4,5:1; ícone e borda ≥ 3:1) e `marca.test.tsx` (marca conjunta com a logo da Equatorial e **um único** aviso de ambiente simulado em todas as telas).
+
 ## 5. Ferramentas
 
 | Camada | Ferramentas |

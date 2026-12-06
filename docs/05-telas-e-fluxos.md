@@ -279,22 +279,23 @@ S-44 · design system v2 (etapa R4)
 
 ### P-01 – Painel: Login do operador
 RF-026
-- Cartão centralizado com logo, "Painel da Operadora", campos E-mail e Senha, botão "Entrar".
+- Cartão centralizado com a **marca conjunta** (Tá Ligado? × logo "Equatorial Energia"), "Central de operações", campos E-mail e Senha, botão "Entrar". O **aviso de ambiente simulado** (faixa no topo, S-64) aparece uma única vez e vale para todas as telas do painel.
+- **Design system v2 (S-63, `docs/19-plano-painel.md`):** mesmos tokens e fonte do app (azul para tocar; vermelho, laranja e verde só para a situação, sempre com ícone e texto); texto de 16 px e botões/campos de 48 px.
 - Mensagens de credencial inválida e de acesso negado (conta de cidadão).
 
 ### P-02 – Painel: Lista, mapa e agrupamento
 RF-027 a RF-029, RF-034, RF-035
-- **Barra superior:** logo, usuário logado, botão "Ativar som", indicador de conexão (Conectado/Reconectando), "Sair".
+- **Barra superior:** marca conjunta e "Central de operações", usuário logado, botão "Ativar som", indicador de conexão (Conectado/Reconectando), "Sair".
 - **Indicadores (F2-7, S-52):** faixa no topo, em qualquer aba, com "Últimos 30 dias" e quatro números: Usuários cadastrados, Denúncias registradas, Em atendimento e Resolvidas (com "Taxa de resolução: 85%"). Atualiza com os eventos em tempo real. Se não carregar, avisa (`role="alert"`) com "Tentar novamente" e o resto do painel segue funcionando. O app não mostra indicadores.
 - **Filtros:** status, tipo e bairro, com "Limpar".
 - **Abas:** Lista | Mapa | Por bairro.
 - **Lista:** tabela com prioridade (ícone), protocolo, tipo, bairro/rua, status, tempo desde o envio e ação "Abrir"; prioritárias no topo com destaque.
-- **Mapa (Leaflet):** pinos por status/tipo; clique abre resumo.
+- **Mapa (Leaflet):** marcadores com **forma** própria (círculo com raio cortado = sem energia, círculo com pulso = oscilando, quadrado cinza com visto = encerrada; anel azul = prioritária) e legenda com os mesmos desenhos; clique abre resumo.
 - **Por bairro:** cartões com contagem de denúncias por tipo e status e botão "Resolver todas do bairro" (com confirmação).
 - **Alerta de nova denúncia:** toast/banner "Nova denúncia: {tipo} em {bairro}", destaque temporário na linha e som.
 - Estados: carregando, vazio, erro, desconectado.
 
-- **Implementação (Passo 9):** barra superior com o nome do operador e "Sair" (som e indicador de conexão entram no Passo 10); filtros por status (padrão "Em aberto"), tipo, bairro e "Só prioritárias"; abas **Lista** e **Mapa** (a aba "Por bairro" e os indicadores entraram na Fase 2, F2-6 e F2-7). Pinos do mapa: vermelho = sem energia em aberto, âmbar = oscilação em aberto, cinza = encerrada; denúncias sem coordenadas aparecem só na lista.
+- **Implementação (Passo 9):** barra superior com o nome do operador e "Sair" (som e indicador de conexão entram no Passo 10); filtros por status (padrão "Em aberto"), tipo, bairro e "Só prioritárias"; abas **Lista** e **Mapa** (a aba "Por bairro" e os indicadores entraram na Fase 2, F2-6 e F2-7). Pinos do mapa (no redesign do painel, S-63, ganharam formas e ícones, ver P-02): sem energia, oscilação e encerrada; denúncias sem coordenadas aparecem só na lista.
 - **Fase 2 (F2-6) – aba "Por bairro" e resolução em lote (RF-034, RN-016):** terceira aba ao lado de Lista e Mapa. Mostra **um cartão por bairro com denúncias em aberto** (nome e folha; "N denúncias em aberto" e "· N prioritárias"; "Sem energia: n · Oscilação: n"; "Recebidas: n · Em atendimento: n"), com os bairros de mais prioritárias e mais denúncias primeiro. Os filtros da lista não aparecem nesta aba (ela já agrupa por bairro). Cada cartão tem **"Resolver todas do bairro"**, que abre o diálogo **"Resolver todas do bairro {nome}?"**: avisa quantas denúncias serão marcadas como resolvidas (inclusive as ainda não atendidas), que os cidadãos verão a mudança no app e que a ação não pode ser desfeita. Botões **"Cancelar"** (foco inicial; não chama a API; `Esc` também cancela) e **"Resolver todas"**. Depois, o resultado é anunciado em texto ("3 denúncias resolvidas em Nova Marabá (Folha 28).") e os cartões se atualizam sozinhos, também com os eventos em tempo real. Estados: carregando, vazio ("Nenhum bairro com denúncias em aberto.") e erro (com "Tentar novamente"; erro do lote aparece dentro do diálogo, que continua aberto).
 
 - **Implementação (Passo 10):** a barra superior ganhou o indicador de conexão (Conectando… / Conectado / Reconectando…) e o botão "Ativar som" (o áudio só é criado depois do clique). Denúncia nova: faixa de alerta com "Abrir" e "Dispensar" (região `aria-live`), linha destacada por 10 s e, se o som estiver ativo, dois toques; ela entra na lista na ordem da RN-015 (no fim do seu grupo), não no topo.

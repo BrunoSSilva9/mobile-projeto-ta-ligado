@@ -6,7 +6,7 @@
 
 1. Deixar o **Painel da Operadora** com a mesma linguagem visual do app do cidadão (design system v2, [06](06-design-system.md), [ADR-0006](adr/0006-redesign-design-system-v2.md)): azul para ações, vermelho, laranja e verde só para a situação da energia (sempre com ícone e texto), fonte Atkinson Hyperlegible, cartões brancos sobre fundo cinza-claro.
 2. Mostrar o painel como uma **integração do Tá Ligado? com a Equatorial Pará**, com a logo da empresa ao lado da logo do Tá Ligado?.
-3. Deixar claro, **uma única vez, de forma fixa e visível em todas as telas**, que é um **ambiente simulado** para fins acadêmicos: a integração real é trabalho futuro ([ADR-0001](adr/0001-integracao-simulada-com-operadora.md)).
+3. Deixar claro, **uma única vez, visível no topo de todas as telas**, que é um **ambiente simulado** para fins acadêmicos: a integração real é trabalho futuro ([ADR-0001](adr/0001-integracao-simulada-com-operadora.md)).
 
 **Fora do escopo:** mudar funcionalidades, endpoints ou eventos; mudar o app do cidadão; hospedar o painel na internet.
 
@@ -15,7 +15,7 @@
 | ID | Decisão |
 |---|---|
 | S-63 | O painel **adota o design system v2** do app (cores, fonte, cantos, ícones com texto), substituindo o tema verde próprio. Revoga a parte de S-53 que manteve o tema atual e o aviso do [06](06-design-system.md) de que o painel ficava fora do redesign. Diferenças intencionais em relação ao app, por ser uma tela de computador usada com mouse: texto base de **16 px** (o app usa 18), botões e campos de **48 px** de altura (o app usa 56) e tabela mais densa. O mínimo de 14 px e o alvo de 48 px continuam valendo. |
-| S-64 | **Marca da operadora em ambiente simulado.** A logo da Equatorial Pará aparece no cabeçalho e no login, sempre ao lado da logo do Tá Ligado? e **nunca sozinha**. Uma **faixa fixa** no topo de todas as telas, que não pode ser fechada, avisa que é uma simulação, e **é o único lugar** com esse aviso (sem repetir no login, no rodapé nem em outro texto). Não se copia o site, as cores nem o layout da Equatorial: só a logo, como "empresa parceira simulada". O painel continua rodando só no notebook, sem endereço público. |
+| S-64 | **Marca da operadora em ambiente simulado.** A logo da Equatorial Pará aparece no cabeçalho e no login, sempre ao lado da logo do Tá Ligado? e **nunca sozinha**. Uma **faixa** no topo de todas as telas (na ordem normal da página), que não pode ser fechada, avisa que é uma simulação, e **é o único lugar** com esse aviso (sem repetir no login, no rodapé nem em outro texto). Não se copia o site, as cores nem o layout da Equatorial: só a logo, como "empresa parceira simulada". O painel continua rodando só no notebook, sem endereço público. |
 
 ## 3. O que muda: de → para (tokens)
 
@@ -45,8 +45,8 @@ Tipografia do painel (S-63): título da página 28/34, título de cartão 22/28,
 
 | Onde | Hoje | Mudança |
 |---|---|---|
-| `index.html` | título "Tá Ligado? \| Painel da Operadora", `theme-color` verde, Plus Jakarta | título "Tá Ligado? × Equatorial Pará (simulação)", `theme-color` `#0B1F3A`, fonte Atkinson Hyperlegible, favicon do raio (o mesmo do app) |
-| **Novo** `AvisoDeSimulacao` | — | faixa fixa no topo de todas as telas (login inclusive), com ícone e texto: "**Ambiente simulado** para o trabalho acadêmico do Tá Ligado? (UNIFESSPA). Não é um sistema da Equatorial Pará e os dados são fictícios." `role="note"`, contraste AA, não pode ser fechada |
+| `index.html` | título "Tá Ligado? \| Painel da Operadora", `theme-color` verde, Plus Jakarta | título "Tá Ligado? × Equatorial Pará | Central de operações", `theme-color` `#0B1F3A`, fonte Atkinson Hyperlegible, favicon do raio (o mesmo do app) |
+| **Novo** `AvisoDeSimulacao` | — | faixa no topo de todas as telas (login inclusive), **na ordem normal da página** (não cola ao rolar, para não cobrir os alertas em tempo real), com ícone e texto: "**Ambiente simulado** para o trabalho acadêmico do Tá Ligado? (UNIFESSPA). Não é um sistema da Equatorial Pará e os dados são fictícios." `role="note"`, contraste AA, não pode ser fechada |
 | **Novo** `MarcaConjunta` | logo só em texto, repetida no login e na barra | logo do Tá Ligado? (quadrado azul-noite com o raio lima, como em `apps/mobile/src/components/Logo.tsx`), "×" e a logo da Equatorial com `alt="Equatorial Pará (parceira simulada)"`. Sem o arquivo da logo, aparece o nome "Equatorial Pará" em texto |
 | `BarraSuperior` | fundo verde-escuro, pílula de conexão com ponto colorido | fundo branco com borda inferior; `MarcaConjunta`, subtítulo "Central de operações"; pílula de conexão com **ícone e texto** (conectado / reconectando); "Ativar som" e "Sair" como botões secundários azuis |
 | `LoginPage` (P-01) | cartão verde-claro | cartão branco; `MarcaConjunta` em cima; título "Entre no painel"; sem aviso próprio (a faixa do topo já cobre) |

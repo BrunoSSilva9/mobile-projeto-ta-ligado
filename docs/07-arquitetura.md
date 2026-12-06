@@ -199,14 +199,18 @@ apps/painel/
 ├── src/
 │   ├── main.tsx · App.tsx · routes.tsx      # React Router
 │   ├── pages/ { Login, Painel, Detalhe }    # P-01, P-02, P-03
-│   ├── components/ { Filtros, Tabela, Mapa, Agrupado, Linha do tempo, Toast }
+│   ├── components/ { Filtros, Tabela, Mapa, Por bairro, Indicadores, Galeria, Alerta, Diálogo }
+│   │                 { Selos, Icone (+ icones.ts, SVG embutido), MarcaConjunta, AvisoDeSimulacao }
+│   ├── marca.ts                             # nome e logo da operadora simulada (S-64)
 │   ├── services/ { http.ts, socket.ts, som.ts }
-│   ├── store/ (Zustand: sessão) · hooks/ (TanStack Query)
-│   └── styles/tokens.css
+│   ├── store/ (Zustand: sessão) · features/ · providers/
+│   └── styles/ { tokens.css (único com cor solta), global.css }
+├── public/ { favicon.svg, marca/equatorial-energia.png }
 └── tests/
 ```
 
-- Mapa com **Leaflet** (tiles OpenStreetMap), pinos por status e tipo.
+- Mapa com **Leaflet** (tiles OpenStreetMap); marcadores `L.divIcon` com forma e ícone por situação (classe CSS, sem cor no código; `classeDoPino`).
+- **Marca e aviso (S-63, S-64):** `MarcaConjunta` no cabeçalho e no login; `AvisoDeSimulacao` aparece **uma vez**, em `App.tsx`, acima das rotas.
 - Alerta sonoro via `HTMLAudioElement`, habilitado por um clique inicial (S-19).
 - Estado servidor com TanStack Query; novos eventos `denuncia:criada` e `denuncia:status-atualizado` atualizam o cache e destacam a linha.
 

@@ -3,7 +3,7 @@
 Aplicativo mobile para **registrar denúncias de queda de energia elétrica** em Marabá-PA e acompanhar a situação em tempo real. O cidadão informa que está sem luz, a ocorrência é registrada (localização, horário e detalhes) e chega **em tempo real à operadora (Equatorial Pará)**, que atualiza o status e a previsão de reparo. A integração com a operadora é **simulada** por um Painel Web (ver [ADR-0001](docs/adr/0001-integracao-simulada-com-operadora.md)).
 
 > Projeto final da disciplina de **Desenvolvimento Mobile (UNIFESSPA)**.
-> **Status:** documentação concluída; **Fase 0 (setup inicial) e Fase 1 (MVP: denunciar, acompanhar em tempo real e visão pública) implementadas**; falta o ensaio manual no Expo Go (ver o `CHANGELOG.md` e o roteiro abaixo).
+> **Status:** Fases 0 e 1 (MVP) e o redesign do app (design system v2) concluídos; **Fase 2 implementada na branch `feature/fase-2`** (cancelar, pessoas e necessidade especial, fotos, perfil e exclusão de conta, previsão editável, lote por bairro, indicadores, acessibilidade), com os 102 bairros de Marabá no seed e o **painel no design system v2 com a marca Tá Ligado? × Equatorial Pará**. Resta apenas o push (F2-9), condicional a *development build* e credenciais (PEN-04). Ver o `CHANGELOG.md`, o [plano da Fase 2](docs/18-plano-fase-2.md) e o roteiro abaixo.
 
 - **Protótipo (Figma):** <https://www.figma.com/design/XiDKX3D8j02JggOwKPDdGp/Mobile---T%C3%A1-ligado-?node-id=0-1>
 
@@ -133,6 +133,7 @@ Teste ponta a ponta, com os três lados ao mesmo tempo (API, painel no navegador
 | [14 – Roadmap e backlog](docs/14-roadmap-e-backlog.md) | Fases e backlog priorizado |
 | [15 – Glossário](docs/15-glossario.md) | Termos do domínio |
 | [16 – Plano da Fase 1](docs/16-plano-fase-1.md) | PRs, tarefas, testes e critérios do MVP |
+| [17 – Plano do redesign](docs/17-plano-redesign.md) · [18 – Plano da Fase 2](docs/18-plano-fase-2.md) · [19 – Plano do painel](docs/19-plano-painel.md) | Design system v2 do app, etapas F2-0 a F2-9 e painel com a marca da operadora simulada |
 | [ADRs](docs/adr/) | [0001 integração simulada](docs/adr/0001-integracao-simulada-com-operadora.md) · [0002 Socket.IO](docs/adr/0002-socketio-para-tempo-real.md) · [0003 monorepo](docs/adr/0003-monorepo-com-tres-aplicacoes.md) · [0004 JWT + RBAC](docs/adr/0004-autenticacao-jwt-com-rbac.md) · [0005 offline simples](docs/adr/0005-estrategia-offline-simples.md) |
 
 ## Contribuindo

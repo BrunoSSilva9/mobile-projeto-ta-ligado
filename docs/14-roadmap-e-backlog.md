@@ -41,7 +41,7 @@ Uma etapa por vez, na branch `feature/fase-2`; cada etapa só começa depois da 
 
 > **Se for preciso cortar**, nesta ordem: B-045, B-030 (push), B-035 (lote), B-038 (indicadores). Cancelar, necessidade especial, fotos e exclusão de conta não são cortados.
 
-> **Estado (F2-8):** as etapas **F2-0 a F2-8 estão concluídas** (B-031 a B-039 e B-033). Resta o **push (B-030, F2-9)**, condicional, e o *Could* B-045.
+> **Estado (F2-8):** as etapas **F2-0 a F2-8 estão concluídas** (B-031 a B-039 e B-033). Resta o **push (B-030, F2-9)**, condicional. O *Could* B-045 (painel no design system v2) foi **concluído em 2026-12-05**, junto com a marca da operadora (B-047).
 
 > O **plano detalhado da Fase 1** (PRs, arquivos, testes e critérios) está em [16 – Plano de implementação da Fase 1](16-plano-fase-1.md).
 

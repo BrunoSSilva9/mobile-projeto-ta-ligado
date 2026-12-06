@@ -46,6 +46,8 @@ A stack preferida (React Native + Expo + TypeScript no app; Node.js + PostgreSQL
 | **Leaflet** (+ `react-leaflet`) | 1.9.x / 5.x | Mapa | Sem chave de API, OpenStreetMap | Google Maps JS, Mapbox GL |
 | `socket.io-client` | 4.x | Tempo real | Idem app | — |
 | TanStack Query | 5.x | Dados | Idem app | — |
+| Atkinson Hyperlegible (Google Fonts) | — | Fonte do painel | Mesma do app (design system v2, S-63); texto base de 16 px | Plus Jakarta Sans (versão 1) |
+| Ícones em SVG embutidos (`components/icones.ts`) | — | Ícones dos selos, mapa e botões | Sem biblioteca nova; sempre com texto ao lado | `lucide-react`, Material Icons |
 
 ## Backend (`apps/api`)
 
@@ -127,7 +129,7 @@ Fonte: `package.json` de cada app (2026-11-18), escolhidas com `npm view`. Estas
 - **Instalado no Passo 8 (app):** `socket.io-client 4.8.4`.
 - **Instalados no Passo 9 (painel):** `leaflet 1.9.4`, `react-leaflet 5.0.0`, `@types/leaflet 1.9.22`, `@tanstack/react-query 5.108.1` e `zustand 5.1.0`.
 - **Instalado no Passo 10 (painel):** `socket.io-client 4.8.4`.
-- **Redesign (R1, 2026-11-23):** `@expo-google-fonts/atkinson-hyperlegible 0.4.1` no lugar de `@expo-google-fonts/plus-jakarta-sans` (removida do app; o painel continua carregando a Plus Jakarta Sans pelo Google Fonts).
+- **Redesign (R1, 2026-11-23):** `@expo-google-fonts/atkinson-hyperlegible 0.4.1` no lugar de `@expo-google-fonts/plus-jakarta-sans` (removida do app). **Painel (2026-12-05, S-63):** passou a carregar a Atkinson Hyperlegible pelo Google Fonts e a Plus Jakarta Sans saiu do `index.html`; nenhuma dependência nova.
 - **Instalados no Passo 13 (app):** `@react-native-community/netinfo 12.0.1`, `@tanstack/react-query-persist-client 5.108.1` e `@tanstack/query-async-storage-persister 5.108.1`.
 - **Ainda não instalados** (entram quando a funcionalidade for implementada): `expo-image-picker` e `expo-notifications`.
 - **Instalados na F2-3 (app):** `expo-image-picker ~58.0.10` e `expo-image-manipulator ~58.0.16` (versões do SDK 58, pelo `npx expo install`). **Na API:** `multer 2.5.0` e, só em testes, `jpeg-js 0.4.4` e `@types/multer 2.3.0` (todas fixadas, sem `^`).
